@@ -219,7 +219,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ openProductModal, openAuthMo
             return (
               <div
                 key={prod.id}
-                className="group relative rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between h-auto p-2 space-y-[6px]"
+                className="group relative yma-card overflow-hidden hover:shadow-md transition-all duration-200 flex flex-col justify-between h-auto p-2.5 space-y-[6px]"
               >
                 <div>
                   {/* 1. Product Image (Height: 115px) */}
@@ -288,23 +288,23 @@ export const ShopView: React.FC<ShopViewProps> = ({ openProductModal, openAuthMo
                       {prod.specifications}
                     </p>
 
-                    {/* Price (14sp font-black #F59E0B) */}
+                    {/* Price */}
                     <div>
-                      <span className="text-[14px] font-black text-[#F59E0B] font-mono tracking-tight block">
+                      <span className="price-number text-[14px] font-extrabold text-[var(--yma-primary)] block">
                         TZS {prod.priceTzs.toLocaleString()}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Add to Cart Button (Height: 28px, Icon: 16px) */}
+                {/* Add to Cart Button */}
                 <div className="pt-1">
                   <button
                     onClick={() => handleAddToCart(prod)}
                     disabled={prod.stock <= 0}
-                    className="w-full h-[28px] rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-extrabold text-[11px] hover:bg-amber-500 dark:hover:bg-amber-500 dark:hover:text-white flex items-center justify-center gap-1 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="btn-yma-primary w-full h-[32px] text-[11px] flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <ShoppingCart className="w-4 h-4" />
+                    <ShoppingCart className="w-3.5 h-3.5" />
                     <span>{prod.stock <= 0 ? 'Stok Umeisha' : t('addToCart')}</span>
                   </button>
                 </div>

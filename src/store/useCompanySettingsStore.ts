@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { db } from '../lib/firebase';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { SOCIAL_MEDIA_CONFIG } from '../config/socialLinks';
 
 export interface CompanySettings {
   companyName: string;
@@ -11,6 +10,14 @@ export interface CompanySettings {
   workingHours: string;
   hqAddress: string;
   socialLinks?: Record<string, string>;
+  // Flat social URL fields from Firestore settings/company
+  facebookUrl?: string;
+  instagramUrl?: string;
+  youtubeUrl?: string;
+  tiktokUrl?: string;
+  twitterUrl?: string;
+  linkedinUrl?: string;
+  whatsappUrl?: string;
   tutorialVideoUrl?: string;
   tutorialVideoTitle?: string;
   tutorialVideoDesc?: string;
@@ -36,11 +43,40 @@ export const defaultCompanySettings: CompanySettings = {
     telegram: '',
     github: '',
   },
+  facebookUrl: '',
+  instagramUrl: '',
+  youtubeUrl: '',
+  tiktokUrl: '',
+  twitterUrl: '',
+  linkedinUrl: '',
+  whatsappUrl: '',
   tutorialVideoUrl: '',
-  tutorialVideoTitle: 'Jinsi ya Kutumia App ya YMA ENERGY GROUP',
-  tutorialVideoDesc: 'Tazama video fupi kujifunza jinsi ya kununua bidhaa za sola, kuagiza huduma za ufungaji, kuomba fundi wa dharura, na kufuatilia oda yako moja kwa moja.',
+  tutorialVideoTitle: '',
+  tutorialVideoDesc: '',
   tutorialVideoAspectRatio: 'auto',
   enableShopModule: true,
+};
+
+/**
+ * Merges flat Firestore social URL fields (*Url) and nested socialLinks map
+ * into a single normalized record keyed by platform id.
+ */
+export const mergeSocialLinks = (data: Partial<CompanySettings>): Record<string, string> => {
+  const nested = data.socialLinks && typeof data.socialLinks === 'object' ? data.socialLinks : {};
+  const pick = (flatVal?: string, nestedVal?: string, altNestedVal?: string) =>
+    (flatVal || nestedVal || altNestedVal || '').trim();
+
+  return {
+    facebook: pick(data.facebookUrl, nested.facebook, nested.facebookUrl),
+    instagram: pick(data.instagramUrl, nested.instagram, nested.instagramUrl),
+    tiktok: pick(data.tiktokUrl, nested.tiktok, nested.tiktokUrl),
+    youtube: pick(data.youtubeUrl, nested.youtube, nested.youtubeUrl),
+    x: pick(data.twitterUrl, nested.x, nested.twitter || nested.twitterUrl),
+    linkedin: pick(data.linkedinUrl, nested.linkedin, nested.linkedinUrl),
+    whatsapp: pick(data.whatsappUrl, nested.whatsapp, nested.whatsappUrl),
+    telegram: pick(undefined, nested.telegram),
+    github: pick(undefined, nested.github),
+  };
 };
 
 interface CompanySettingsState {
@@ -52,7 +88,7 @@ interface CompanySettingsState {
   updateSettings: (newSettings: Partial<CompanySettings>) => Promise<void>;
 }
 
-const LOCAL_STORAGE_KEY = 'yma_company_settings_v4';
+const LOCAL_STORAGE_KEY = 'yma_company_settings_v5';
 
 const loadCompanySettingsFromLocal = (): CompanySettings => {
   try {
@@ -60,10 +96,11 @@ const loadCompanySettingsFromLocal = (): CompanySettings => {
     if (saved) {
       const parsed = JSON.parse(saved);
       if (parsed && typeof parsed === 'object') {
+        const mergedSocials = mergeSocialLinks(parsed);
         return {
           ...defaultCompanySettings,
           ...parsed,
-          socialLinks: parsed.socialLinks || defaultCompanySettings.socialLinks,
+          socialLinks: mergedSocials,
         };
       }
     }
@@ -96,24 +133,43 @@ export const useCompanySettingsStore = create<CompanySettingsState>((set, get) =
       (snapshot) => {
         if (snapshot.exists()) {
           const remoteData = snapshot.data() as Partial<CompanySettings>;
+          const mergedSocials = mergeSocialLinks(remoteData);
           const merged: CompanySettings = {
-            companyName: remoteData.companyName !== undefined ? remoteData.companyName : defaultCompanySettings.companyName,
+            companyName:
+              remoteData.companyName !== undefined
+                ? remoteData.companyName
+                : defaultCompanySettings.companyName,
             companyPhone: remoteData.companyPhone !== undefined ? remoteData.companyPhone : '',
             companyEmail: remoteData.companyEmail !== undefined ? remoteData.companyEmail : '',
             emergencyPhone: remoteData.emergencyPhone !== undefined ? remoteData.emergencyPhone : '',
             workingHours: remoteData.workingHours !== undefined ? remoteData.workingHours : '',
             hqAddress: remoteData.hqAddress !== undefined ? remoteData.hqAddress : '',
-            socialLinks: remoteData.socialLinks !== undefined ? remoteData.socialLinks : defaultCompanySettings.socialLinks,
-            tutorialVideoUrl: remoteData.tutorialVideoUrl !== undefined ? remoteData.tutorialVideoUrl : '',
-            tutorialVideoTitle: remoteData.tutorialVideoTitle !== undefined ? remoteData.tutorialVideoTitle : defaultCompanySettings.tutorialVideoTitle,
-            tutorialVideoDesc: remoteData.tutorialVideoDesc !== undefined ? remoteData.tutorialVideoDesc : defaultCompanySettings.tutorialVideoDesc,
-            tutorialVideoAspectRatio: remoteData.tutorialVideoAspectRatio !== undefined ? remoteData.tutorialVideoAspectRatio : defaultCompanySettings.tutorialVideoAspectRatio,
-            enableShopModule: remoteData.enableShopModule !== undefined ? remoteData.enableShopModule : defaultCompanySettings.enableShopModule,
+            socialLinks: mergedSocials,
+            facebookUrl: mergedSocials.facebook,
+            instagramUrl: mergedSocials.instagram,
+            youtubeUrl: mergedSocials.youtube,
+            tiktokUrl: mergedSocials.tiktok,
+            twitterUrl: mergedSocials.x,
+            linkedinUrl: mergedSocials.linkedin,
+            whatsappUrl: mergedSocials.whatsapp,
+            tutorialVideoUrl:
+              remoteData.tutorialVideoUrl !== undefined ? remoteData.tutorialVideoUrl : '',
+            tutorialVideoTitle:
+              remoteData.tutorialVideoTitle !== undefined ? remoteData.tutorialVideoTitle : '',
+            tutorialVideoDesc:
+              remoteData.tutorialVideoDesc !== undefined ? remoteData.tutorialVideoDesc : '',
+            tutorialVideoAspectRatio:
+              remoteData.tutorialVideoAspectRatio !== undefined
+                ? remoteData.tutorialVideoAspectRatio
+                : defaultCompanySettings.tutorialVideoAspectRatio,
+            enableShopModule:
+              remoteData.enableShopModule !== undefined
+                ? remoteData.enableShopModule
+                : defaultCompanySettings.enableShopModule,
           };
           saveCompanySettingsToLocal(merged);
           set({ settings: merged, isLoading: false });
         } else {
-          // If document does not exist in Firestore, keep current memory/default without force overwriting
           set({ isLoading: false });
         }
       },
@@ -126,10 +182,26 @@ export const useCompanySettingsStore = create<CompanySettingsState>((set, get) =
 
   updateSettings: async (newSettings) => {
     const current = get().settings;
+    const combinedRaw: Partial<CompanySettings> = {
+      ...current,
+      ...newSettings,
+      socialLinks:
+        newSettings.socialLinks !== undefined
+          ? { ...(current.socialLinks || {}), ...newSettings.socialLinks }
+          : current.socialLinks || {},
+    };
+    const mergedSocials = mergeSocialLinks(combinedRaw);
     const updated: CompanySettings = {
       ...current,
       ...newSettings,
-      socialLinks: newSettings.socialLinks !== undefined ? newSettings.socialLinks : (current.socialLinks || {}),
+      socialLinks: mergedSocials,
+      facebookUrl: mergedSocials.facebook,
+      instagramUrl: mergedSocials.instagram,
+      youtubeUrl: mergedSocials.youtube,
+      tiktokUrl: mergedSocials.tiktok,
+      twitterUrl: mergedSocials.x,
+      linkedinUrl: mergedSocials.linkedin,
+      whatsappUrl: mergedSocials.whatsapp,
     };
     saveCompanySettingsToLocal(updated);
     set({ settings: updated });
@@ -137,7 +209,7 @@ export const useCompanySettingsStore = create<CompanySettingsState>((set, get) =
     try {
       const settingsDocRef = doc(db, 'settings', 'company');
       const cleanDoc = JSON.parse(JSON.stringify(updated));
-      await setDoc(settingsDocRef, cleanDoc);
+      await setDoc(settingsDocRef, cleanDoc, { merge: true });
     } catch (err) {
       console.error('Error updating company settings in Firestore:', err);
       throw err;

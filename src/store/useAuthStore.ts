@@ -30,6 +30,7 @@ interface AuthState {
   createStaffUser: (name: string, email: string, phone: string, role: UserRole, password?: string) => Promise<AuthResult>;
   deleteUserAccount: (userId: string) => Promise<void>;
   updateUserRole: (userId: string, newRole: UserRole) => Promise<void>;
+  updateUserStatus: (userId: string, status: 'active' | 'suspended') => Promise<void>;
   resetPassword: (email: string) => Promise<{ success: boolean; message: string }>;
   logout: () => Promise<void>;
   updateProfile: (updated: Partial<User>) => Promise<void>;
@@ -358,6 +359,21 @@ export const useAuthStore = create<AuthState>()(
       });
     } catch (err) {
       console.error('Error updating user role in Firestore:', err);
+    }
+  },
+
+  updateUserStatus: async (userId: string, status: 'active' | 'suspended') => {
+    set((state) => ({
+      users: state.users.map((u) => (u.id === userId ? { ...u, status } : u)),
+    }));
+
+    try {
+      await updateDoc(doc(db, 'users', userId), {
+        status,
+        updatedAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      console.error('Error updating user status in Firestore:', err);
     }
   },
 

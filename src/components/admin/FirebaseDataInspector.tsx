@@ -20,6 +20,7 @@ import { collection, onSnapshot, doc, deleteDoc, setDoc } from 'firebase/firesto
 import { useToastStore } from '../../store/useToastStore';
 import { useLanguage } from '../../context/LanguageContext';
 import { ConcentricSpinner } from '../common/ConcentricSpinner';
+import { ConfirmModal } from '../modals/ConfirmModal';
 
 import { useProductStore } from '../../store/useProductStore';
 import { useServicesStore } from '../../store/useServicesStore';
@@ -47,6 +48,7 @@ export const FirebaseDataInspector: React.FC = () => {
   const [viewMode, setViewMode] = useState<'table' | 'json'>('table');
   const [inspectDoc, setInspectDoc] = useState<Record<string, any> | null>(null);
   const [deleteConfirmDocId, setDeleteConfirmDocId] = useState<string | null>(null);
+  const [isWipeConfirmOpen, setIsWipeConfirmOpen] = useState<boolean>(false);
 
   const showToast = useToastStore((s) => s.showToast);
 
@@ -145,32 +147,27 @@ export const FirebaseDataInspector: React.FC = () => {
   const clearServices = useServicesStore((s) => s.clearAllServicesAndRequests);
   const clearOrders = useOrdersStore((s) => s.clearAllOrders);
 
-  const handleWipeAllData = async () => {
-    const confirmMsg =
-      language === 'sw'
-        ? 'Je, una uhakika unataka kufuta DATA ZOTE za mfano ili uweke data zako halisi? Mabadiliko haya hayawezi kurudishwa.'
-        : 'Are you sure you want to clear ALL sample data to enter your real data? This action cannot be undone.';
+  const handleWipeAllData = () => {
+    setIsWipeConfirmOpen(true);
+  };
 
-    if (!window.confirm(confirmMsg)) {
-      return;
-    }
-
+  const executeWipeAllData = async () => {
+    setIsWipeConfirmOpen(false);
     try {
       await clearProducts();
       await clearServices();
       await clearOrders();
 
-      // Wipe selected collection if any remaining
       for (const d of documents) {
         deleteDoc(doc(db, selectedCollection, d._docId)).catch(() => {});
       }
 
       showToast({
-        title: language === 'sw' ? 'Data Zote Zimefutwa! 🗑️✨' : 'All Sample Data Cleared! 🗑️✨',
+        title: language === 'sw' ? 'Data Zote Zimefutwa!' : 'All Data Cleared!',
         message:
           language === 'sw'
-            ? 'Mfumo sasa uko safi na tayari kwa wewe kuingiza data zako mpya halisi.'
-            : 'Database cleared and ready for your fresh real data.',
+            ? 'Mfumo sasa uko safi na tayari kwa data zako halisi.'
+            : 'Database cleared and ready for real data.',
         type: 'success',
       });
     } catch (err: any) {
@@ -447,48 +444,35 @@ export const FirebaseDataInspector: React.FC = () => {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {deleteConfirmDocId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-rose-200 dark:border-rose-900/60 overflow-hidden p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="p-3 rounded-2xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 border border-rose-300/40">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
-              <div>
-                <h4 className="font-extrabold text-base text-slate-900 dark:text-slate-100">
-                  {language === 'sw' ? 'Uhakiki wa Kufuta Hati' : 'Confirm Document Deletion'}
-                </h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {language === 'sw' ? 'Mkusanyiko' : 'Collection'}: <strong className="font-mono text-amber-600 dark:text-amber-400">{selectedCollection}</strong>
-                </p>
-              </div>
-            </div>
+      {/* Delete Document Confirmation Modal */}
+      <ConfirmModal
+        isOpen={!!deleteConfirmDocId}
+        onClose={() => setDeleteConfirmDocId(null)}
+        onConfirm={() => {
+          if (deleteConfirmDocId) handleDeleteDoc(deleteConfirmDocId);
+        }}
+        title={language === 'sw' ? 'Thibitisha Kufuta Hati' : 'Confirm Document Deletion'}
+        message={
+          language === 'sw'
+            ? `Je, una uhakika unataka kufuta hati "${deleteConfirmDocId}" kutoka kwenye "${selectedCollection}"? Hatua hii haiwezi kurudishwa.`
+            : `Are you sure you want to permanently delete "${deleteConfirmDocId}" from "${selectedCollection}"? This cannot be undone.`
+        }
+        type="delete"
+      />
 
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-              {language === 'sw'
-                ? `Je, una uhakika unataka kufuta hati "${deleteConfirmDocId}"? Mabadiliko haya yataondoa record hii kutoka kwenye Firestore na hayawezi kurudishwa.`
-                : `Are you sure you want to delete document "${deleteConfirmDocId}"? This will permanently remove this record from Firestore and cannot be undone.`}
-            </p>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                onClick={() => setDeleteConfirmDocId(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors"
-              >
-                {language === 'sw' ? 'Ghairi' : 'Cancel'}
-              </button>
-              <button
-                onClick={() => handleDeleteDoc(deleteConfirmDocId)}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-rose-600/20 transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>{language === 'sw' ? 'Ndio, Futa Hati' : 'Yes, Delete Document'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Wipe All Collection Confirmation Modal */}
+      <ConfirmModal
+        isOpen={isWipeConfirmOpen}
+        onClose={() => setIsWipeConfirmOpen(false)}
+        onConfirm={executeWipeAllData}
+        title={language === 'sw' ? 'Futa Data Zote?' : 'Clear All Data?'}
+        message={
+          language === 'sw'
+            ? 'Je, una uhakika unataka kufuta data zote? Mabadiliko haya hayawezi kurudishwa.'
+            : 'Are you sure you want to clear all data? This action cannot be undone.'
+        }
+        type="delete"
+      />
     </div>
   );
 };

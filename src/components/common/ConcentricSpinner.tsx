@@ -6,6 +6,7 @@ interface ConcentricSpinnerProps {
   subtext?: string;
   logoSrc?: string;
   className?: string;
+  darkSurface?: boolean;
 }
 
 export const ConcentricSpinner: React.FC<ConcentricSpinnerProps> = ({
@@ -14,44 +15,44 @@ export const ConcentricSpinner: React.FC<ConcentricSpinnerProps> = ({
   subtext,
   logoSrc,
   className = '',
+  darkSurface = false,
 }) => {
-  // Dimensions & border thickness mapping
   const config = {
     sm: {
       outer: 'w-8 h-8',
       inner: 'w-5 h-5',
       dot: 'w-2 h-2',
-      logo: 'w-3 h-3',
+      logo: 'w-3.5 h-3.5',
       borderOuter: 'border-2',
       borderInner: 'border-2',
-      shadow: 'shadow-[0_0_8px_rgba(251,191,36,0.8)]',
+      shadow: 'shadow-[0_0_8px_rgba(246,196,69,0.75)]',
     },
     md: {
       outer: 'w-12 h-12',
       inner: 'w-7 h-7',
       dot: 'w-3 h-3',
-      logo: 'w-4 h-4',
+      logo: 'w-5 h-5',
       borderOuter: 'border-3',
       borderInner: 'border-2',
-      shadow: 'shadow-[0_0_12px_rgba(251,191,36,0.9)]',
+      shadow: 'shadow-[0_0_12px_rgba(246,196,69,0.85)]',
     },
     lg: {
       outer: 'w-16 h-16',
       inner: 'w-10 h-10',
       dot: 'w-4 h-4',
-      logo: 'w-6 h-6',
+      logo: 'w-7 h-7',
       borderOuter: 'border-4',
       borderInner: 'border-3',
-      shadow: 'shadow-[0_0_16px_rgba(251,191,36,0.95)]',
+      shadow: 'shadow-[0_0_16px_rgba(246,196,69,0.9)]',
     },
     xl: {
       outer: 'w-24 h-24',
       inner: 'w-16 h-16',
       dot: 'w-6 h-6',
-      logo: 'w-10 h-10',
+      logo: 'w-11 h-11',
       borderOuter: 'border-[5px]',
       borderInner: 'border-4',
-      shadow: 'shadow-[0_0_24px_rgba(251,191,36,1)]',
+      shadow: 'shadow-[0_0_24px_rgba(246,196,69,0.95)]',
     },
   }[size];
 
@@ -59,24 +60,35 @@ export const ConcentricSpinner: React.FC<ConcentricSpinnerProps> = ({
     <div className={`flex flex-col items-center justify-center gap-3 ${className}`}>
       {/* Concentric Double Spinner Container */}
       <div className={`relative flex items-center justify-center ${config.outer}`}>
-        {/* 1. Pete ya Nje (Outer Blue Ring) - Inajizungusha kuelekea kulia (animate-spin) */}
+        {/* Outer Blue Ring (#1B598C) */}
         <div
-          className={`absolute inset-0 rounded-full border-transparent border-t-blue-500 border-r-blue-600 border-b-blue-500/20 animate-spin ${config.borderOuter}`}
-          style={{ borderStyle: 'solid' }}
+          className={`absolute inset-0 rounded-full border-transparent animate-spin ${config.borderOuter}`}
+          style={{
+            borderStyle: 'solid',
+            borderTopColor: '#1B598C',
+            borderRightColor: '#2E7CC0',
+            borderBottomColor: 'rgba(27, 89, 140, 0.2)',
+          }}
         />
 
-        {/* 2. Pete ya Ndani (Inner Emerald Ring) - Inajizungusha upande wa pili kuelekea kushoto ([animation-direction:reverse]) */}
+        {/* Inner Gold Bright Ring (#F6C445) */}
         <div
-          className={`absolute ${config.inner} rounded-full border-transparent border-b-emerald-500 border-l-emerald-600 border-t-emerald-500/20 animate-spin ${config.borderInner}`}
-          style={{ borderStyle: 'solid', animationDirection: 'reverse' }}
+          className={`absolute ${config.inner} rounded-full border-transparent animate-spin ${config.borderInner}`}
+          style={{
+            borderStyle: 'solid',
+            animationDirection: 'reverse',
+            borderBottomColor: '#F6C445',
+            borderLeftColor: 'var(--yma-primary)',
+            borderTopColor: 'rgba(246, 196, 69, 0.2)',
+          }}
         />
 
-        {/* 3. Center Content: Logo image if provided, otherwise glowing gold dot */}
+        {/* Center Content: Transparent PNG/SVG logo with NO white circle/box */}
         {logoSrc ? (
-          <div className={`${config.logo} flex items-center justify-center overflow-hidden`}>
+          <div className={`${config.logo} flex items-center justify-center`}>
             <img
               src={logoSrc}
-              alt="Logo"
+              alt="YMA Energy"
               className="w-full h-full object-contain"
               referrerPolicy="no-referrer"
               onError={(e) => {
@@ -86,7 +98,7 @@ export const ConcentricSpinner: React.FC<ConcentricSpinnerProps> = ({
           </div>
         ) : (
           <div
-            className={`${config.dot} rounded-full bg-amber-400 animate-pulse ${config.shadow}`}
+            className={`${config.dot} rounded-full bg-[#F6C445] animate-pulse ${config.shadow}`}
           />
         )}
       </div>
@@ -95,12 +107,24 @@ export const ConcentricSpinner: React.FC<ConcentricSpinnerProps> = ({
       {(text || subtext) && (
         <div className="text-center space-y-0.5">
           {text && (
-            <p className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 tracking-wide animate-pulse">
+            <p
+              className={`font-heading text-xs sm:text-sm font-bold tracking-wide ${
+                darkSurface
+                  ? 'text-[#FFF4D2]'
+                  : 'text-[#19171B] dark:text-white'
+              }`}
+            >
               {text}
             </p>
           )}
           {subtext && (
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <p
+              className={`text-[11px] font-medium ${
+                darkSurface
+                  ? 'text-[#D1D1D1]/80'
+                  : 'text-[#6B7078] dark:text-[#A8A8AE]'
+              }`}
+            >
               {subtext}
             </p>
           )}

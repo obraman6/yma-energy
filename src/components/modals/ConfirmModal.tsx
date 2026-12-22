@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, LogOut, Trash2, X, Loader2 } from 'lucide-react';
+import { AlertTriangle, LogOut, Trash2, X, Loader2, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
 interface ConfirmModalProps {
@@ -10,7 +10,7 @@ interface ConfirmModalProps {
   message: string;
   confirmText?: string;
   cancelText?: string;
-  type?: 'delete' | 'logout' | 'warning';
+  type?: 'delete' | 'logout' | 'warning' | 'success';
   isLoading?: boolean;
 }
 
@@ -25,45 +25,75 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   type = 'warning',
   isLoading = false,
 }) => {
-  const { t } = useLanguage();
+  const { language } = useLanguage();
 
   if (!isOpen) return null;
 
-  const resolvedCancelText = cancelText || t('cancelBtn', 'Ghairi');
-  const resolvedConfirmText = confirmText || t('confirmBtn', 'Ndio, Tekeleza');
+  const resolvedCancelText = cancelText || (language === 'sw' ? 'Ghairi' : 'Cancel');
+  const resolvedConfirmText =
+    confirmText ||
+    (type === 'delete'
+      ? language === 'sw'
+        ? 'Ndio, Futa'
+        : 'Yes, Delete'
+      : type === 'logout'
+      ? language === 'sw'
+        ? 'Ndio, Toka'
+        : 'Yes, Log Out'
+      : language === 'sw'
+      ? 'Ndio, Tekeleza'
+      : 'Confirm');
 
-  const Icon = type === 'logout' ? LogOut : type === 'delete' ? Trash2 : AlertTriangle;
+  const Icon =
+    type === 'logout'
+      ? LogOut
+      : type === 'delete'
+      ? Trash2
+      : type === 'success'
+      ? ShieldCheck
+      : AlertTriangle;
+
   const iconBg =
     type === 'delete'
-      ? 'bg-rose-100 dark:bg-rose-950 text-rose-600'
-      : type === 'logout'
-      ? 'bg-amber-100 dark:bg-amber-950 text-amber-600'
-      : 'bg-amber-100 dark:bg-amber-950 text-amber-600';
+      ? 'bg-[#C62828]/12 dark:bg-[#EF5350]/18 text-[#C62828] dark:text-[#EF5350] border border-[#C62828]/25 dark:border-[#EF5350]/30'
+      : type === 'success'
+      ? 'bg-[#2E7D32]/12 dark:bg-[#4CAF50]/18 text-[#2E7D32] dark:text-[#4CAF50] border border-[#2E7D32]/25 dark:border-[#4CAF50]/30'
+      : 'bg-[#D29F22]/15 dark:bg-[#E5C065]/18 text-[#D29F22] dark:text-[#E5C065] border border-[#D29F22]/30 dark:border-[#E5C065]/35';
 
-  const confirmBtnBg =
+  const confirmBtnClass =
     type === 'delete'
-      ? 'bg-rose-600 hover:bg-rose-700 text-white'
-      : 'bg-amber-500 hover:bg-amber-600 text-white';
+      ? 'bg-[#C62828] hover:bg-[#A81F1F] dark:bg-[#EF5350] dark:hover:bg-[#E53935] text-white rounded-[12px]'
+      : type === 'success'
+      ? 'bg-[#2E7D32] hover:bg-[#256628] dark:bg-[#4CAF50] dark:hover:bg-[#43A047] text-white rounded-[12px]'
+      : 'btn-yma-primary';
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 text-center">
+    <div
+      className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-[#0D1520]/75 backdrop-blur-sm animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="yma-modal relative w-full max-w-sm shadow-2xl p-6 space-y-4 text-center">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          disabled={isLoading}
+          aria-label={language === 'sw' ? 'Funga' : 'Close'}
+          className="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-[var(--yma-muted)] hover:text-[var(--yma-text-primary)] hover:bg-[var(--yma-input)] transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center ${iconBg}`}>
-          <Icon className="w-7 h-7" />
+        {/* Circular Icon Badge (Design System: icon inside circle at top) */}
+        <div className={`w-14 h-14 rounded-full mx-auto flex items-center justify-center ${iconBg}`}>
+          <Icon className="w-6 h-6" />
         </div>
 
         <div className="space-y-1.5">
-          <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+          <h3 className="font-heading text-lg font-extrabold tracking-[-0.3px] text-[var(--yma-text-primary)]">
             {title}
           </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-xs sm:text-[13px] text-[var(--yma-text-secondary)] leading-relaxed">
             {message}
           </p>
         </div>
@@ -73,7 +103,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="font-heading py-2.5 px-4 rounded-[12px] border border-[var(--yma-border-strong)] bg-transparent text-[var(--yma-text-primary)] font-bold text-xs hover:bg-[var(--yma-input)] transition-colors disabled:opacity-50"
           >
             {resolvedCancelText}
           </button>
@@ -82,12 +112,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             type="button"
             onClick={onConfirm}
             disabled={isLoading}
-            className={`py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-md ${confirmBtnBg}`}
+            className={`font-heading py-2.5 px-4 font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md disabled:opacity-60 ${confirmBtnClass}`}
           >
             {isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>{t('processing', 'Inatekeleza...')}</span>
+                <span>{language === 'sw' ? 'Inatekeleza...' : 'Processing...'}</span>
               </>
             ) : (
               <span>{resolvedConfirmText}</span>

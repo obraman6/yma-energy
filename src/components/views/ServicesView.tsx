@@ -72,7 +72,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ onSelectService, ope
           services.map((service) => (
           <div
             key={service.id}
-            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-sm hover:shadow-md transition-all flex gap-2 h-auto"
+            className="yma-card p-2.5 hover:shadow-md transition-all flex gap-2.5 h-auto"
           >
             {/* Image (96px x 96px) */}
             <div className="w-[96px] h-[96px] relative overflow-hidden bg-slate-100 dark:bg-slate-800 rounded-lg shrink-0">
@@ -100,14 +100,14 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ onSelectService, ope
               {/* Price & Booking Button */}
               <div className="flex items-center justify-between gap-2 pt-1">
                 <div>
-                  <span className="text-[14px] font-black text-[#F59E0B] font-mono tracking-tight block">
+                  <span className="price-number text-[14px] font-extrabold text-[var(--yma-primary)] block">
                     TZS {service.basePriceTzs.toLocaleString()}
                   </span>
                 </div>
 
                 <button
                   onClick={() => handleSelectService(service)}
-                  className="h-[30px] px-2 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold text-[11px] shadow-sm flex items-center justify-center gap-1 transition-transform"
+                  className="btn-yma-primary h-[32px] px-3 text-[11px] flex items-center justify-center gap-1"
                 >
                   <Calendar className="w-3.5 h-3.5" />
                   <span>{t('bookService')}</span>

@@ -92,7 +92,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 }) => {
   const { t, language } = useLanguage();
   const showToast = useToastStore((s) => s.showToast);
-  const { user: currentUser, users, createStaffUser, updateProfile, deleteUserAccount, updateUserRole } = useAuthStore();
+  const { user: currentUser, users, createStaffUser, updateProfile, deleteUserAccount, updateUserRole, updateUserStatus } = useAuthStore();
 
   const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN' || currentUser?.role === 'ADMIN' || currentUser?.email === 'admin@ymaenergy.com';
   const isStaffAdmin = currentUser?.role === 'STAFF_ADMIN';
@@ -326,11 +326,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     setIsBranchModalOpen(false);
   };
 
-  const handleDeleteBranch = async (id: string, name: string) => {
-    if (confirm(`Unahakika unataka kufuta tawi la "${name}"?`)) {
-      await deleteBranch(id);
-      showToast({ title: 'Tawi Limefutwa 🗑️', message: `Tawi la ${name} limeondolewa kwenye mfumo.`, type: 'info' });
-    }
+  const handleDeleteBranch = (id: string, name: string) => {
+    setBranchToDelete({ id, name });
   };
 
   // Live Customer Inquiries from Firestore
@@ -426,29 +423,41 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [isGatewayModalOpen, setIsGatewayModalOpen] = useState(false);
   const [selectedGatewayToEdit, setSelectedGatewayToEdit] = useState<PaymentGateway | null>(null);
 
-  // Confirm Delete Modal State
+  // Confirm Delete / Action Modal State
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean;
     title: string;
     message: string;
+    type?: 'delete' | 'warning' | 'success';
     onConfirm: () => void;
   }>({
     isOpen: false,
     title: '',
     message: '',
+    type: 'delete',
     onConfirm: () => {},
   });
 
-  const promptDelete = (title: string, message: string, action: () => void) => {
+  const promptConfirm = (
+    title: string,
+    message: string,
+    action: () => void,
+    type: 'delete' | 'warning' | 'success' = 'delete'
+  ) => {
     setConfirmModal({
       isOpen: true,
       title,
       message,
+      type,
       onConfirm: () => {
         action();
         setConfirmModal((prev) => ({ ...prev, isOpen: false }));
       },
     });
+  };
+
+  const promptDelete = (title: string, message: string, action: () => void) => {
+    promptConfirm(title, message, action, 'delete');
   };
 
   // Metrics
@@ -1065,26 +1074,30 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            const promptOption = window.confirm(
-                              `Tuma SMS ya Uthibitisho kwa Mteja (${sr.customerName} - ${sr.phone})?\n\nOK = Tuma SMS ya "Fundi Amepangiwa"\nCancel = Usitume`
-                            );
-                            if (promptOption) {
-                              sendCustomerSms({
-                                recipient: sr.phone,
-                                customerName: sr.customerName,
-                                requestNumber: sr.requestNumber,
-                                serviceName: sr.serviceName,
-                                technicianName: sr.assignedTechnician || 'Mhandisi Wetu',
-                                technicianPhone: sr.assignedTechnicianPhone,
-                                type: 'technician_assigned',
-                              }).then((res) => {
-                                showToast({
-                                  title: res.success ? 'SMS Imetumwa! 📲' : 'Hitilafu ya SMS ❌',
-                                  message: res.message,
-                                  type: res.success ? 'success' : 'error',
+                            promptConfirm(
+                              language === 'sw' ? 'Tuma SMS kwa Mteja' : 'Send SMS to Customer',
+                              language === 'sw'
+                                ? `Tuma SMS ya uthibitisho wa "Fundi Amepangiwa" kwa ${sr.customerName} (${sr.phone})?`
+                                : `Send technician assigned confirmation SMS to ${sr.customerName} (${sr.phone})?`,
+                              () => {
+                                sendCustomerSms({
+                                  recipient: sr.phone,
+                                  customerName: sr.customerName,
+                                  requestNumber: sr.requestNumber,
+                                  serviceName: sr.serviceName,
+                                  technicianName: sr.assignedTechnician || 'Mhandisi Wetu',
+                                  technicianPhone: sr.assignedTechnicianPhone,
+                                  type: 'technician_assigned',
+                                }).then((res) => {
+                                  showToast({
+                                    title: res.success ? 'SMS Imetumwa! 📲' : 'Hitilafu ya SMS ❌',
+                                    message: res.message,
+                                    type: res.success ? 'success' : 'error',
+                                  });
                                 });
-                              });
-                            }
+                              },
+                              'warning'
+                            );
                           }}
                           className="px-2.5 py-1.5 rounded-xl border border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-bold text-xs flex items-center gap-1 hover:bg-sky-100 dark:hover:bg-sky-900/50"
                           title="Tuma Ujumbe wa SMS kwa Mteja"
@@ -1822,34 +1835,111 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         </select>
                       </div>
 
+                      {/* Suspend / Activate user toggle button */}
+                      {u.id !== currentUser?.id && (() => {
+                        const isSuspended = u.status === 'suspended';
+                        return (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              promptConfirm(
+                                isSuspended
+                                  ? language === 'sw'
+                                    ? 'Washa Akaunti'
+                                    : 'Activate Account'
+                                  : language === 'sw'
+                                  ? 'Sitisha Akaunti'
+                                  : 'Suspend Account',
+                                isSuspended
+                                  ? language === 'sw'
+                                    ? `Je, una uhakika unataka kuiwasha tena akaunti ya "${u.name}"?`
+                                    : `Are you sure you want to reactivate "${u.name}"?`
+                                  : language === 'sw'
+                                  ? `Je, una uhakika unataka kuisitisha akaunti ya "${u.name}"? Hataweza kuingia hadi iwashwe tena.`
+                                  : `Are you sure you want to suspend "${u.name}"? They will lose access until reactivated.`,
+                                async () => {
+                                  const nextStatus = isSuspended ? 'active' : 'suspended';
+                                  await updateUserStatus(u.id, nextStatus);
+                                  showToast({
+                                    title: isSuspended
+                                      ? language === 'sw'
+                                        ? 'Akaunti Imewashwa'
+                                        : 'Account Activated'
+                                      : language === 'sw'
+                                      ? 'Akaunti Imesitishwa'
+                                      : 'Account Suspended',
+                                    message:
+                                      language === 'sw'
+                                        ? `Hali ya akaunti ya ${u.name} sasa ni ${nextStatus}.`
+                                        : `${u.name}'s account status is now ${nextStatus}.`,
+                                    type: isSuspended ? 'success' : 'warning',
+                                  });
+                                },
+                                isSuspended ? 'success' : 'warning'
+                              )
+                            }
+                            className={`p-2 mt-3 rounded-[12px] border transition-colors ${
+                              isSuspended
+                                ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10'
+                                : 'border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10'
+                            }`}
+                            title={
+                              isSuspended
+                                ? language === 'sw'
+                                  ? 'Washa akaunti'
+                                  : 'Activate account'
+                                : language === 'sw'
+                                ? 'Sitisha akaunti'
+                                : 'Suspend account'
+                            }
+                          >
+                            <Power className="w-4 h-4" />
+                          </button>
+                        );
+                      })()}
+
                       {/* Delete user button */}
                       {u.id !== currentUser?.id && (
                         <button
                           type="button"
                           onClick={() =>
                             promptDelete(
-                              'Thibitisha Kufuta Akaunti',
-                              `Je, una uhakika unataka kufuta akaunti ya "${u.name}" (${u.role})? Hatua hii itamwondoa kabisa kwenye database.`,
+                              language === 'sw' ? 'Thibitisha Kufuta Akaunti' : 'Confirm Delete Account',
+                              language === 'sw'
+                                ? `Je, una uhakika unataka kufuta akaunti ya "${u.name}" (${u.role})? Hatua hii itamwondoa kabisa kwenye database.`
+                                : `Are you sure you want to permanently delete "${u.name}" (${u.role}) from the database?`,
                               () => {
                                 deleteUserAccount(u.id);
                                 showToast({
-                                  title: 'Akaunti Imefutwa 🗑️',
-                                  message: `Akaunti ya ${u.name} imeondolewa kikamilifu.`,
+                                  title: language === 'sw' ? 'Akaunti Imefutwa' : 'Account Deleted',
+                                  message:
+                                    language === 'sw'
+                                      ? `Akaunti ya ${u.name} imeondolewa kikamilifu.`
+                                      : `${u.name}'s account has been removed.`,
                                   type: 'info',
                                 });
                               }
                             )
                           }
-                          className="p-2 mt-3 rounded-lg border border-rose-200 dark:border-rose-900 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors"
-                          title="Futa akaunti hii"
+                          className="p-2 mt-3 rounded-[12px] border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950 transition-colors"
+                          title={language === 'sw' ? 'Futa akaunti hii' : 'Delete this account'}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between text-[10px] text-slate-400">
-                      <span>Status: <strong className="text-emerald-500 capitalize">{u.status || 'active'}</strong></span>
+                    <div className="flex items-center justify-between text-[10px] text-[var(--yma-text-muted)]">
+                      <span>
+                        Status:{' '}
+                        <strong
+                          className={`uppercase tracking-wider ${
+                            u.status === 'suspended' ? 'text-[var(--yma-error)]' : 'text-[var(--yma-success)]'
+                          }`}
+                        >
+                          {u.status || 'active'}
+                        </strong>
+                      </span>
                       <span className="font-mono">ID: {u.id.substring(0, 8)}...</span>
                     </div>
                   </div>
@@ -2978,7 +3068,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         onConfirm={confirmModal.onConfirm}
         title={confirmModal.title}
         message={confirmModal.message}
-        type="delete"
+        type={confirmModal.type || 'delete'}
       />
 
       {/* Branch Delete Confirm Modal */}

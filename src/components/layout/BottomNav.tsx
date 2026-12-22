@@ -15,6 +15,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab })
   const { settings } = useCompanySettingsStore();
   const enableShopModule = settings.enableShopModule !== false;
 
+  const isAdminUser =
+    user &&
+    (user.role === 'SUPER_ADMIN' ||
+      user.role === 'STAFF_ADMIN' ||
+      user.role === 'ADMIN' ||
+      user.role === 'MANAGER');
+
   const tabs = [
     { id: 'home', label: t('navHome'), icon: Home },
     ...(enableShopModule
@@ -24,28 +31,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab })
     { id: 'repairs', label: t('navRepairs'), icon: ShieldAlert },
     {
       id: 'account',
-      label:
-        user &&
-        (user.role === 'SUPER_ADMIN' ||
-          user.role === 'STAFF_ADMIN' ||
-          user.role === 'ADMIN' ||
-          user.role === 'MANAGER')
-          ? t('adminPanel')
-          : t('navAccount'),
-      icon:
-        user &&
-        (user.role === 'SUPER_ADMIN' ||
-          user.role === 'STAFF_ADMIN' ||
-          user.role === 'ADMIN' ||
-          user.role === 'MANAGER')
-          ? Cpu
-          : User,
+      label: isAdminUser ? t('adminPanel') : t('navAccount'),
+      icon: isAdminUser ? Cpu : User,
     },
   ];
 
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 transition-colors shadow-lg">
-      <div className="max-w-md mx-auto px-1 flex items-center justify-around h-[60px]">
+    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--yma-surface)]/95 backdrop-blur-md border-t border-[var(--yma-border-subtle)] transition-colors shadow-[0_-6px_24px_-12px_rgba(0,0,0,0.28)]">
+      <div className="max-w-md mx-auto px-1 flex items-center justify-around h-[62px]">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -56,23 +49,25 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setActiveTab })
               onClick={() => setActiveTab(tab.id)}
               className={`flex-1 flex flex-col items-center justify-center py-1 transition-all relative ${
                 isActive
-                  ? 'text-amber-600 dark:text-amber-400 font-bold'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'text-[var(--yma-primary)]'
+                  : 'text-[var(--yma-muted)] hover:text-[var(--yma-text-primary)]'
               }`}
               id={`tab-${tab.id}`}
             >
-              <div className={`p-1 rounded-lg transition-colors ${
-                isActive ? 'bg-amber-100 dark:bg-amber-950/80' : ''
-              }`}>
-                <Icon className="w-5 h-5" />
+              <div
+                className={`px-3 py-1 rounded-[12px] transition-colors ${
+                  isActive ? 'bg-[var(--yma-primary)]/14' : ''
+                }`}
+              >
+                <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.4 : 1.9} />
               </div>
-              <span className="text-[11px] tracking-tight line-clamp-1 mt-0.5 font-medium">
+              <span
+                className={`text-[10px] tracking-[0.2px] line-clamp-1 mt-0.5 ${
+                  isActive ? 'font-heading font-bold' : 'font-medium'
+                }`}
+              >
                 {tab.label}
               </span>
-
-              {isActive && (
-                <span className="absolute bottom-0 w-6 h-0.5 bg-amber-500 rounded-full" />
-              )}
             </button>
           );
         })}

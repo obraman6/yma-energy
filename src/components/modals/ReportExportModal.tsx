@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, FileText, Download, CheckCircle2, ShieldCheck, Sun } from 'lucide-react';
+import { X, Download } from 'lucide-react';
 
 interface ReportExportModalProps {
   isOpen: boolean;
@@ -19,27 +19,39 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
   if (!isOpen) return null;
 
   const handleDownloadPdf = () => {
-    alert('Business Analytics PDF Report downloaded successfully!');
+    window.print();
     onClose();
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-6">
+      <div className="relative w-full max-w-lg yma-modal overflow-hidden my-6">
         {/* Header */}
-        <div className="p-5 bg-gradient-to-r from-slate-900 to-slate-800 text-white flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-amber-500 rounded-xl text-white">
-              <FileText className="w-5 h-5" />
-            </div>
+        <div className="p-5 bg-gradient-to-r from-[#0D1520] via-[#172538] to-[#282012] text-white flex items-center justify-between border-b border-[#F6C445]/25">
+          <div className="flex items-center gap-3">
+            <img
+              src="/logo.svg"
+              alt="YMA ENERGY GROUP"
+              className="w-10 h-10 object-contain shrink-0"
+            />
             <div>
-              <h2 className="text-base font-bold">Business Analytics Report Export</h2>
-              <p className="text-xs text-amber-400">YMA ENERGY GROUP Executive Summary</p>
+              <div className="flex items-center gap-2">
+                <span className="font-['Outfit'] font-extrabold text-sm tracking-tight text-white">
+                  YMA ENERGY
+                </span>
+                <span className="yma-pill px-2 py-0.5 bg-[#F6C445]/15 border border-[#F6C445]/40 text-[#F6C445] text-[10px] font-bold uppercase tracking-[0.08em]">
+                  GROUP
+                </span>
+              </div>
+              <p className="text-[11px] text-[#FFF4D2]/80 font-medium mt-0.5">
+                Executive Analytics Report
+              </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white"
+            className="p-2 rounded-[12px] bg-white/10 hover:bg-white/20 text-white transition-colors"
+            aria-label="Close report modal"
           >
             <X className="w-5 h-5" />
           </button>
@@ -47,41 +59,41 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
 
         {/* Report Content Preview */}
         <div className="p-6 space-y-4">
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+          <div className="p-4 rounded-[16px] bg-[var(--yma-input-bg)] border border-[var(--yma-border-subtle)] space-y-3">
+            <div className="flex items-center justify-between border-b border-[var(--yma-border-subtle)] pb-2">
+              <span className="text-xs font-bold text-[var(--yma-text-secondary)]">
                 Reporting Period
               </span>
-              <span className="text-xs font-mono text-amber-600 dark:text-amber-400 font-bold">
-                Q3 2026 (Year to Date)
+              <span className="micro-label text-[var(--yma-primary)]">
+                Live Firestore Summary
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Total Revenue</span>
-                <span className="font-black text-amber-600 dark:text-amber-400">
+              <div className="p-3 rounded-[12px] bg-[var(--yma-surface)] border border-[var(--yma-border-subtle)]">
+                <span className="micro-label text-[var(--yma-text-muted)] block mb-1">Total Revenue</span>
+                <span className="price-number text-sm font-extrabold text-[var(--yma-primary)]">
                   TZS {metrics.totalRevenue.toLocaleString()}
                 </span>
               </div>
 
-              <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Fulfilled Orders</span>
-                <span className="font-black text-slate-900 dark:text-slate-100">
-                  {metrics.totalOrders} Orders
+              <div className="p-3 rounded-[12px] bg-[var(--yma-surface)] border border-[var(--yma-border-subtle)]">
+                <span className="micro-label text-[var(--yma-text-muted)] block mb-1">Fulfilled Orders</span>
+                <span className="stat-number text-sm font-extrabold text-[var(--yma-text-primary)]">
+                  {metrics.totalOrders}
                 </span>
               </div>
 
-              <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Emergency Repairs</span>
-                <span className="font-black text-rose-600 dark:text-rose-400">
-                  {metrics.totalRepairs} Dispatches
+              <div className="p-3 rounded-[12px] bg-[var(--yma-surface)] border border-[var(--yma-border-subtle)]">
+                <span className="micro-label text-[var(--yma-text-muted)] block mb-1">Emergency Repairs</span>
+                <span className="stat-number text-sm font-extrabold text-[#F05A3E]">
+                  {metrics.totalRepairs}
                 </span>
               </div>
 
-              <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Audit Compliance</span>
-                <span className="font-black text-emerald-600 dark:text-emerald-400">
+              <div className="p-3 rounded-[12px] bg-[var(--yma-surface)] border border-[var(--yma-border-subtle)]">
+                <span className="micro-label text-[var(--yma-text-muted)] block mb-1">Audit Status</span>
+                <span className="font-['Outfit'] font-extrabold text-sm text-[var(--yma-success)]">
                   100% TRA EFD
                 </span>
               </div>
@@ -90,10 +102,10 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
 
           <button
             onClick={handleDownloadPdf}
-            className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-md shadow-amber-500/20 flex items-center justify-center gap-2"
+            className="btn-yma-primary w-full py-3 text-xs flex items-center justify-center gap-2"
           >
             <Download className="w-4 h-4" />
-            <span>Download Full PDF Report (YMA-Analytics-2026.pdf)</span>
+            <span>Print / Save PDF Report</span>
           </button>
         </div>
       </div>

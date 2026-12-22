@@ -37,6 +37,7 @@ import { useServicesStore } from '../../store/useServicesStore';
 import { useCompanySettingsStore } from '../../store/useCompanySettingsStore';
 import { useNotificationStore } from '../../store/useNotificationStore';
 import { Product } from '../../types';
+import { ConfirmModal } from '../modals/ConfirmModal';
 
 interface HeaderProps {
   activeTab: string;
@@ -70,6 +71,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifTab, setNotifTab] = useState<'inapp' | 'push'>('inapp');
+  const [notifConfirm, setNotifConfirm] = useState<{ type: 'single' | 'all'; id?: string } | null>(null);
   const searchRefDesktop = useRef<HTMLDivElement>(null);
   const searchRefMobile = useRef<HTMLDivElement>(null);
   const notificationRef = useRef<HTMLDivElement>(null);
@@ -167,38 +169,37 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-slate-200 dark:border-slate-800 transition-colors shadow-sm">
+    <header className="sticky top-0 z-40 w-full border-b bg-[var(--yma-surface)]/95 backdrop-blur-md border-[var(--yma-border-subtle)] transition-colors shadow-xs">
       <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6">
         {/* Main Header Bar */}
-        <div className="flex items-center justify-between h-11 lg:h-13 gap-2 sm:gap-4">
-          {/* Brand Logo & Name */}
+        <div className="flex items-center justify-between h-12 lg:h-14 gap-2 sm:gap-4">
+          {/* Official Brand Logo & Wordmark */}
           <div
             onClick={() => setActiveTab('home')}
             className="flex items-center gap-2 cursor-pointer group shrink-0"
             id="brand-logo-btn"
           >
-            <div className="w-8 h-8 lg:w-9 lg:h-9 rounded-xl overflow-hidden bg-slate-900 flex items-center justify-center text-white shadow-sm shadow-amber-500/20 group-hover:scale-105 transition-transform border border-amber-500/30 shrink-0">
+            <div className="w-8 h-8 lg:w-9 lg:h-9 flex items-center justify-center shrink-0">
               <img
                 src="/logo.svg"
-                alt="YMA Energy Logo"
-                className="w-full h-full object-cover"
+                alt="YMA ENERGY GROUP"
+                className="w-full h-full object-contain group-hover:scale-105 transition-transform"
                 referrerPolicy="no-referrer"
                 onError={(e) => {
                   (e.target as HTMLImageElement).style.display = 'none';
                 }}
               />
-              <Sun className="w-4 h-4 lg:w-5 lg:h-5 text-amber-400 animate-pulse hidden" />
             </div>
             <div>
-              <div className="flex items-center gap-1">
-                <span className="font-extrabold text-sm lg:text-base tracking-tight text-slate-900 dark:text-white">
-                  YMA <span className="text-amber-600 dark:text-amber-500">ENERGY</span>
+              <div className="flex items-center gap-1.5">
+                <span className="font-heading font-black text-sm lg:text-base tracking-[-0.3px] text-[var(--yma-text-primary)]">
+                  YMA <span className="text-[var(--yma-primary)]">ENERGY</span>
                 </span>
-                <span className="text-[9px] px-1 py-0.2 rounded font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300/40">
+                <span className="yma-pill px-1.5 py-0.5 bg-[var(--yma-primary)]/15 text-[var(--yma-primary)] border border-[var(--yma-primary)]/35">
                   GROUP
                 </span>
               </div>
-              <p className="hidden md:block text-[10px] text-slate-500 dark:text-slate-400 font-medium -mt-0.5">
+              <p className="hidden md:block text-[10px] text-[var(--yma-muted)] font-medium -mt-0.5">
                 {t('brandTagline')}
               </p>
             </div>
@@ -224,7 +225,7 @@ export const Header: React.FC<HeaderProps> = ({
                     ? 'Tafuta huduma za sola, mafundi, matengenezo...'
                     : 'Search solar services, repairs & engineers...'
                 }
-                className="w-full pl-9 pr-7 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500 transition-all placeholder:text-slate-400 h-9 px-3"
+                className="yma-input w-full pl-9 pr-7 py-1.5 text-xs placeholder:text-[var(--yma-muted)] h-9"
                 id="search-input-desktop"
               />
               {localSearch && (
@@ -467,7 +468,7 @@ export const Header: React.FC<HeaderProps> = ({
                           {notifications.length > 0 && (
                             <button
                               type="button"
-                              onClick={() => clearAll(user)}
+                              onClick={() => setNotifConfirm({ type: 'all' })}
                               className="p-1 text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 rounded-md transition-colors"
                               title={t('clearAll')}
                               aria-label="Clear all notifications"
@@ -534,7 +535,7 @@ export const Header: React.FC<HeaderProps> = ({
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      deleteNotification(n.id);
+                                      setNotifConfirm({ type: 'single', id: n.id });
                                     }}
                                     className="p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
                                     title={language === 'sw' ? 'Futa arifa hii' : 'Delete notification'}
@@ -685,7 +686,7 @@ export const Header: React.FC<HeaderProps> = ({
                     ? 'Tafuta huduma za sola au mafundi...'
                     : 'Search solar services & techs...'
                 }
-                className="w-full pl-8 pr-8 py-1 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500 transition-all placeholder:text-slate-400 h-8"
+                className="yma-input w-full pl-8 pr-8 py-1 text-xs placeholder:text-[var(--yma-muted)] h-8"
                 id="search-input-mobile"
               />
               {localSearch && (
@@ -784,10 +785,10 @@ export const Header: React.FC<HeaderProps> = ({
                       setActiveTab(item.id);
                     }
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all relative ${
+                  className={`px-3 py-1.5 rounded-[12px] text-xs font-heading font-bold flex items-center gap-1.5 transition-all relative ${
                     isActive
-                      ? 'bg-amber-500 text-white shadow-sm'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'btn-yma-primary shadow-sm'
+                      : 'text-[var(--yma-text-secondary)] hover:bg-[var(--yma-input)] hover:text-[var(--yma-text-primary)]'
                   }`}
                   id={`desktop-nav-${item.id}`}
                 >
@@ -795,10 +796,10 @@ export const Header: React.FC<HeaderProps> = ({
                   <span>{item.label}</span>
                   {item.badge !== undefined && item.badge > 0 && (
                     <span
-                      className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded-full ${
+                      className={`yma-pill text-[9px] px-1.5 py-0.2 ${
                         isActive
-                          ? 'bg-white text-amber-600'
-                          : 'bg-amber-500 text-white'
+                          ? 'bg-[#19171B] text-[#F6C445]'
+                          : 'bg-[var(--yma-primary)] text-[#19171B]'
                       }`}
                     >
                       {item.badge}
@@ -809,14 +810,47 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
-            <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold text-[11px]">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-              Live ERB Engineers Online
+          <div className="flex items-center gap-2 text-[11px] font-semibold">
+            <span className="flex items-center gap-1.5 text-[var(--yma-success)] font-bold text-[11px]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--yma-success)]" />
+              {language === 'sw' ? 'Mafundi wa ERB Wapo Mtandaoni' : 'ERB Engineers Online'}
             </span>
           </div>
         </nav>
       </div>
+
+      {/* Confirm Notification Delete / Clear All Modal */}
+      <ConfirmModal
+        isOpen={!!notifConfirm}
+        onClose={() => setNotifConfirm(null)}
+        onConfirm={() => {
+          if (notifConfirm?.type === 'all') {
+            clearAll(user);
+          } else if (notifConfirm?.id) {
+            deleteNotification(notifConfirm.id);
+          }
+          setNotifConfirm(null);
+        }}
+        title={
+          notifConfirm?.type === 'all'
+            ? language === 'sw'
+              ? 'Futa Arifa Zote?'
+              : 'Clear All Notifications?'
+            : language === 'sw'
+            ? 'Futa Arifa Hii?'
+            : 'Delete Notification?'
+        }
+        message={
+          notifConfirm?.type === 'all'
+            ? language === 'sw'
+              ? 'Je, una uhakika unataka kufuta arifa zote kwenye kisanduku chako?'
+              : 'Are you sure you want to delete all notifications from your inbox?'
+            : language === 'sw'
+            ? 'Je, una uhakika unataka kufuta arifa hii?'
+            : 'Are you sure you want to delete this notification?'
+        }
+        type="delete"
+      />
     </header>
   );
 };

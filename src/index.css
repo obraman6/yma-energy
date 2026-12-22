@@ -1,3 +1,339 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+   YMA ENERGY GROUP — UNIFIED DESIGN SYSTEM (100% ANDROID APP PARITY)
+   ============================================================================ */
+
+:root {
+  /* Light Mode Palette */
+  --yma-primary: #D29F22;
+  --yma-bg: #F4F6F8;
+  --yma-surface: #FFFFFF;
+  --yma-input: #EBEEF2;
+  --yma-border-subtle: #E2E6EC;
+  --yma-border-strong: #CBD2DC;
+  --yma-text-primary: #19171B;
+  --yma-text-secondary: #555555;
+  --yma-muted: #6B7078;
+  --yma-success: #2E7D32;
+  --yma-error: #C62828;
+
+  /* Cinematic Accents (Hero & Splash) */
+  --yma-navy-deep: #0D1520;
+  --yma-navy-mid: #172538;
+  --yma-hero-bronze-end: #282012;
+  --yma-gold-bright: #F6C445;
+  --yma-gold-soft: #FFF4D2;
+  --yma-coral: #F05A3E;
+  --yma-bronze: #9E6B1E;
+  --yma-blue-ring: #1B598C;
+
+  /* Dynamic Primary Shadow */
+  --yma-primary-shadow: rgba(210, 159, 34, 0.42);
+}
+
+.dark {
+  /* Dark Mode Palette */
+  --yma-primary: #E5C065;
+  --yma-bg: #19171B;
+  --yma-surface: #252628;
+  --yma-input: #2E2F34;
+  --yma-border-subtle: #34353A;
+  --yma-border-strong: #484A52;
+  --yma-text-primary: #FFFFFF;
+  --yma-text-secondary: #D1D1D1;
+  --yma-muted: #A8A8AE;
+  --yma-success: #4CAF50;
+  --yma-error: #EF5350;
+
+  /* Dynamic Primary Shadow */
+  --yma-primary-shadow: rgba(229, 192, 101, 0.45);
+}
+
+@theme {
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: "Outfit", "Inter", system-ui, sans-serif;
+  --font-display: "Outfit", "Inter", system-ui, sans-serif;
+
+  /* Brand & Cinematic Color Tokens */
+  --color-navy-deep: #0D1520;
+  --color-navy-mid: #172538;
+  --color-gold-bright: #F6C445;
+  --color-gold-soft: #FFF4D2;
+  --color-coral: #F05A3E;
+  --color-bronze: #9E6B1E;
+  --color-blue-ring: #1B598C;
+
+  /* Remap amber → YMA Gold scale so every existing button/accent harmonizes cleanly */
+  --color-amber-50: #FFF9E6;
+  --color-amber-100: #FFF4D2;
+  --color-amber-200: #FCE6A2;
+  --color-amber-300: #F8D46B;
+  --color-amber-400: #F6C445;
+  --color-amber-500: #D29F22;
+  --color-amber-600: #B88718;
+  --color-amber-700: #9E6B1E;
+  --color-amber-800: #7A5114;
+  --color-amber-900: #4A310B;
+  --color-amber-950: #282012;
+
+  /* Remap slate → YMA Charcoal/Cool-Light Neutral scale */
+  --color-slate-50: #F4F6F8;
+  --color-slate-100: #EBEEF2;
+  --color-slate-200: #E2E6EC;
+  --color-slate-300: #CBD2DC;
+  --color-slate-400: #A8A8AE;
+  --color-slate-500: #6B7078;
+  --color-slate-600: #555555;
+  --color-slate-700: #484A52;
+  --color-slate-800: #34353A;
+  --color-slate-900: #252628;
+  --color-slate-950: #19171B;
+
+  /* Remap emerald → YMA Success */
+  --color-emerald-400: #4CAF50;
+  --color-emerald-500: #4CAF50;
+  --color-emerald-600: #2E7D32;
+  --color-emerald-700: #256628;
+
+  /* Remap rose → YMA Error / Coral */
+  --color-rose-400: #F05A3E;
+  --color-rose-500: #EF5350;
+  --color-rose-600: #C62828;
+  --color-rose-700: #A81F1F;
+}
+
+/* Base Typography & Theme Surface */
+html,
+body {
+  font-family: var(--font-body);
+  background-color: var(--yma-bg);
+  color: var(--yma-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+button,
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+/* Price & Big Metric Styling */
+.stat-number,
+.price-number {
+  font-family: var(--font-heading);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+}
+
+.stat-number-lg {
+  font-family: var(--font-heading);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+}
+
+/* Micro-label / Badges (Inter Bold, 10–11px, UPPERCASE, letter-spacing 0.6–1.2px) */
+.micro-label {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 10.5px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+}
+
+/* Pill Badge (999px) */
+.yma-pill {
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+
+/* Content Cards (16px radius, 1px subtle border) */
+.yma-card {
+  background-color: var(--yma-surface);
+  border: 1px solid var(--yma-border-subtle);
+  border-radius: 16px;
+}
+
+/* Buttons, Inputs, Chips (12px radius) */
+.yma-input {
+  background-color: var(--yma-input);
+  border: 1px solid var(--yma-border-subtle);
+  border-radius: 12px;
+  color: var(--yma-text-primary);
+}
+.yma-input:focus {
+  outline: none;
+  border-color: var(--yma-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--yma-primary) 25%, transparent);
+}
+
+/* Primary Gold Gradient Button (#F6C445 → primary) */
+.btn-yma-primary {
+  background: linear-gradient(135deg, #F6C445 0%, var(--yma-primary) 100%);
+  color: #19171B;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px -6px var(--yma-primary-shadow);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.btn-yma-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+  box-shadow: 0 10px 24px -6px var(--yma-primary-shadow);
+}
+.btn-yma-primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Confirm / Modal Surface (24px radius) */
+.yma-modal {
+  background-color: var(--yma-surface);
+  border: 1px solid var(--yma-border-subtle);
+  border-radius: 24px;
+}
+
+/* ============================================================================
+   CINEMATIC 3D HERO CARD (ONLY on Hero — NOT Splash)
+   - border-radius: 32px
+   - gradient: #0D1520 → #172538 → #282012
+   - thin gold border (#F6C445 55% → white 10% → #9E6B1E 45%)
+   - soft primary shadow (gold 50% alpha)
+   - two radial highlights (gold top-right, coral bottom-left)
+   - subtle 3D tilt + sheen sweep
+   ============================================================================ */
+.yma-hero-wrapper {
+  position: relative;
+  border-radius: 32px;
+  padding: 1.5px;
+  background: linear-gradient(
+    135deg,
+    rgba(246, 196, 69, 0.55) 0%,
+    rgba(255, 255, 255, 0.10) 48%,
+    rgba(158, 107, 30, 0.45) 100%
+  );
+  box-shadow:
+    0 18px 40px -14px rgba(210, 159, 34, 0.42),
+    0 10px 24px -12px rgba(13, 21, 32, 0.55);
+  transform-style: preserve-3d;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+.dark .yma-hero-wrapper {
+  box-shadow:
+    0 20px 44px -14px rgba(229, 192, 101, 0.48),
+    0 12px 28px -12px rgba(0, 0, 0, 0.65);
+}
+
+.yma-hero-inner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 30.5px;
+  background:
+    radial-gradient(ellipse 65% 65% at 92% 8%, rgba(246, 196, 69, 0.28) 0%, rgba(246, 196, 69, 0) 68%),
+    radial-gradient(ellipse 60% 60% at 8% 95%, rgba(240, 90, 62, 0.24) 0%, rgba(240, 90, 62, 0) 68%),
+    linear-gradient(135deg, #0D1520 0%, #172538 52%, #282012 100%);
+}
+
+/* Sheen sweep ONLY on Hero card */
+.yma-hero-sheen {
+  pointer-events: none;
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 36%,
+    rgba(255, 244, 210, 0.14) 48%,
+    rgba(246, 196, 69, 0.22) 50%,
+    rgba(255, 244, 210, 0.08) 52%,
+    transparent 64%
+  );
+  transform: translateX(-110%);
+  animation: yma-sheen-sweep 7.5s ease-in-out infinite;
+}
+
+@keyframes yma-sheen-sweep {
+  0%, 15% {
+    transform: translateX(-110%);
+  }
+  52%, 100% {
+    transform: translateX(110%);
+  }
+}
+
+/* Splash Backdrop (Cinematic Navy — NO sheen sweep) */
+.yma-splash-bg {
+  background:
+    radial-gradient(ellipse 70% 55% at 85% 15%, rgba(246, 196, 69, 0.18) 0%, transparent 65%),
+    radial-gradient(ellipse 65% 55% at 15% 88%, rgba(240, 90, 62, 0.14) 0%, transparent 65%),
+    radial-gradient(circle at 50% 45%, rgba(27, 89, 140, 0.22) 0%, transparent 60%),
+    linear-gradient(160deg, #0D1520 0%, #172538 60%, #0D1520 100%);
+}
+
+/* Utility Animations */
+@keyframes yma-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: yma-fade-in 0.35s ease-out both;
+}
+
+@keyframes yma-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up {
+  animation: yma-slide-up 0.25s ease-out both;
+}
+
+/* Respect Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  .yma-hero-sheen {
+    animation: none;
+    display: none;
+  }
+  .yma-hero-wrapper {
+    transition: none;
+    transform: none !important;
+  }
+  .animate-fade-in,
+  .animate-slide-up {
+    animation: none;
+  }
+}
+
+/* Scrollbar polish */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

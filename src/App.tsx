@@ -124,42 +124,44 @@ function MainAppContent() {
 
   if (isAppLoading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 space-y-6">
-        {/* Logo & Brand Header */}
-        <div className="flex flex-col items-center text-center space-y-3 animate-fade-in">
-          <div className="relative w-24 h-24 flex items-center justify-center">
+      <div className="min-h-screen yma-splash-bg flex flex-col items-center justify-center p-6 space-y-6">
+        {/* Transparent Brand Logo (NO white circle/background, NO sheen sweep) & Wordmark */}
+        <div className="flex flex-col items-center text-center space-y-4 animate-fade-in">
+          <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
             <img
               src="/logo.svg"
-              alt="YMA Energy Logo"
-              className="w-full h-full object-contain"
+              alt="YMA ENERGY GROUP"
+              className="w-full h-full object-contain drop-shadow-[0_12px_28px_rgba(246,196,69,0.28)]"
               referrerPolicy="no-referrer"
               onError={(e) => {
                 (e.target as HTMLImageElement).style.display = 'none';
               }}
             />
           </div>
-          <div>
-            <h1 className="font-extrabold text-2xl sm:text-3xl tracking-tight text-slate-100 flex items-center justify-center gap-1.5">
-              YMA <span className="text-amber-500">ENERGY</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+          <div className="space-y-1">
+            <h1 className="font-heading font-black text-2xl sm:text-3xl tracking-[-0.5px] text-white flex items-center justify-center gap-2">
+              <span>
+                YMA <span className="text-[#F6C445]">ENERGY</span>
+              </span>
+              <span className="yma-pill px-2 py-0.5 bg-[#F6C445]/15 text-[#FFF4D2] border border-[#F6C445]/45">
                 GROUP
               </span>
             </h1>
-            <p className="text-xs text-amber-400/90 font-medium tracking-wide mt-0.5">
+            <p className="micro-label text-[#E5C065]/90">
               Electrical &amp; Solar Power Systems
             </p>
           </div>
         </div>
 
-        {/* Concentric Double Spinner with center logo */}
+        {/* Concentric Double Spinner: Blue Ring (#1B598C) + Gold Bright (#F6C445) */}
         <ConcentricSpinner
-          size="lg"
-          logoSrc="/logo.svg"
+          size="md"
+          darkSurface
           text={language === 'sw' ? 'Inafunguka Mfumo wa YMA...' : 'Opening YMA System...'}
           subtext={
             language === 'sw'
-              ? 'Inapakia kwa haraka na usalama ⚡'
-              : 'Fast & secure system loading ⚡'
+              ? 'Inapakia kwa haraka na usalama'
+              : 'Fast & secure system loading'
           }
         />
       </div>
@@ -167,7 +169,7 @@ function MainAppContent() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-amber-500 selection:text-white transition-colors duration-300">
+    <div className="min-h-screen bg-[var(--yma-bg)] text-[var(--yma-text-primary)] flex flex-col font-sans selection:bg-[#F6C445] selection:text-[#19171B] transition-colors duration-300">
           {/* Header */}
           <Header
             activeTab={activeTab}

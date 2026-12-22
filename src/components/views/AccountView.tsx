@@ -153,8 +153,9 @@ export const AccountView: React.FC<AccountViewProps> = ({
   // Accordion expanded state
   const [expandedIndex, setExpandedIndex] = useState<number | null>(1); // Default expand Orders
 
-  // Logout modal state
+  // Logout & notification confirm modal states
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+  const [notifConfirm, setNotifConfirm] = useState<{ type: 'single' | 'all'; id?: string } | null>(null);
 
   // Auth form state (Logged out)
   const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
@@ -998,8 +999,9 @@ export const AccountView: React.FC<AccountViewProps> = ({
                   </button>
                   {notifications.length > 0 && (
                     <button
-                      onClick={() => clearAll(user)}
-                      className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                      type="button"
+                      onClick={() => setNotifConfirm({ type: 'all' })}
+                      className="p-1.5 rounded-[12px] text-[var(--yma-muted)] hover:text-[var(--yma-error)] hover:bg-[#C62828]/10 transition-colors"
                       title={t('clearAll')}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1037,9 +1039,9 @@ export const AccountView: React.FC<AccountViewProps> = ({
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              deleteNotification(n.id);
+                              setNotifConfirm({ type: 'single', id: n.id });
                             }}
-                            className="p-1 text-slate-400 hover:text-rose-500 rounded transition-colors"
+                            className="p-1 text-[var(--yma-muted)] hover:text-[var(--yma-error)] rounded transition-colors"
                             title={language === 'sw' ? 'Futa arifa' : 'Delete'}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1155,9 +1157,47 @@ export const AccountView: React.FC<AccountViewProps> = ({
           logout();
           setIsLogoutConfirmOpen(false);
         }}
-        title={t('logoutConfirmTitle', 'Thibitisha Kujitoa')}
-        message={t('logoutConfirmMsg', 'Je, una uhakika unataka kutoka kwenye akaunti yako ya YMA Energy?')}
+        title={t('logoutConfirmTitle', language === 'sw' ? 'Thibitisha Kujitoa' : 'Confirm Log Out')}
+        message={t(
+          'logoutConfirmMsg',
+          language === 'sw'
+            ? 'Je, una uhakika unataka kutoka kwenye akaunti yako ya YMA Energy?'
+            : 'Are you sure you want to log out of your YMA Energy account?'
+        )}
         type="logout"
+      />
+
+      {/* Notification Delete / Clear All Confirmation Modal */}
+      <ConfirmModal
+        isOpen={!!notifConfirm}
+        onClose={() => setNotifConfirm(null)}
+        onConfirm={() => {
+          if (notifConfirm?.type === 'all') {
+            clearAll(user);
+          } else if (notifConfirm?.id) {
+            deleteNotification(notifConfirm.id);
+          }
+          setNotifConfirm(null);
+        }}
+        title={
+          notifConfirm?.type === 'all'
+            ? language === 'sw'
+              ? 'Futa Arifa Zote?'
+              : 'Clear All Notifications?'
+            : language === 'sw'
+            ? 'Futa Arifa Hii?'
+            : 'Delete Notification?'
+        }
+        message={
+          notifConfirm?.type === 'all'
+            ? language === 'sw'
+              ? 'Je, una uhakika unataka kufuta arifa zako zote?'
+              : 'Are you sure you want to delete all of your notifications?'
+            : language === 'sw'
+            ? 'Je, una uhakika unataka kufuta arifa hii?'
+            : 'Are you sure you want to delete this notification?'
+        }
+        type="delete"
       />
     </div>
   );

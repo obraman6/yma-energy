@@ -1,26 +1,19 @@
 import React, { useState } from 'react';
 import {
-  Sun,
   ShoppingBag,
   Wrench,
   ShieldAlert,
   ShieldCheck,
   Star,
-  ChevronRight,
-  Zap,
   ArrowRight,
-  Phone,
-  Clock,
-  CheckCircle2,
   Heart,
   ShoppingCart,
-  Youtube,
   Play,
   ExternalLink,
   Settings,
-  Sparkles,
-  PhoneCall,
-  Calendar,
+  ChevronDown,
+  ChevronUp,
+  Sun,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useProductStore } from '../../store/useProductStore';
@@ -30,7 +23,7 @@ import { useCartStore } from '../../store/useCartStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
 import { useCompanySettingsStore } from '../../store/useCompanySettingsStore';
-import { Product, Branch, SolarService } from '../../types';
+import { Product, Branch } from '../../types';
 import { ConcentricSpinner } from '../common/ConcentricSpinner';
 import { getYouTubeEmbedUrl, detectVideoAspectRatio } from '../common/HowToUseAppSection';
 import { getStockStatus } from '../../utils/stockUtils';
@@ -42,6 +35,14 @@ interface HomeViewProps {
   openAuthModal?: () => void;
 }
 
+const getYouTubeThumbnailUrl = (url?: string): string | null => {
+  if (!url) return null;
+  const match = url.match(
+    /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=|shorts\/)|youtu\.be\/)([^"&?\/\s]{11})/i
+  );
+  return match && match[1] ? `https://i.ytimg.com/vi/${match[1]}/hqdefault.jpg` : null;
+};
+
 export const HomeView: React.FC<HomeViewProps> = ({
   setActiveTab,
   openProductModal,
@@ -52,12 +53,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const { settings } = useCompanySettingsStore();
   const enableShopModule = settings.enableShopModule !== false;
 
-  const { products, reviews, setCategory, isLoading: isProductsLoading } = useProductStore();
+  const { products, reviews, isLoading: isProductsLoading } = useProductStore();
   const { services, isLoading: isServicesLoading } = useServicesStore();
   const { toggleWishlist, isInWishlist } = useWishlistStore();
   const addToCart = useCartStore((s) => s.addToCart);
 
   const [expandedReviews, setExpandedReviews] = useState<Record<string, boolean>>({});
+  const [isVideoExpanded, setIsVideoExpanded] = useState(false);
+  const [heroTilt, setHeroTilt] = useState({ rx: 0, ry: 0 });
 
   const isStaffOrAdmin =
     user?.role === 'SUPER_ADMIN' ||
@@ -67,28 +70,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const rawVideoUrl = settings.tutorialVideoUrl?.trim() || '';
   const embedUrl = getYouTubeEmbedUrl(rawVideoUrl);
+  const videoThumbUrl = getYouTubeThumbnailUrl(rawVideoUrl);
+  const videoRatio = detectVideoAspectRatio(rawVideoUrl, settings.tutorialVideoAspectRatio);
 
   const videoTitle =
     settings.tutorialVideoTitle?.trim() ||
     (language === 'sw'
-      ? 'Jinsi ya Kutumia App ya YMA ENERGY GROUP'
-      : 'How to Use YMA ENERGY GROUP App');
-
-  const videoDesc =
-    settings.tutorialVideoDesc?.trim() ||
-    (language === 'sw'
-      ? (enableShopModule
-          ? 'Tazama video fupi ya hatua kwa hatua kujifunza jinsi ya kuagiza bidhaa za sola, kuomba fundi wa ufungaji, na kufuatilia oda yako.'
-          : 'Tazama video fupi kujifunza jinsi ya kuomba huduma za kiufundi, kutengeneza mifumo ya sola, na kuwasiliana na mafundi wetu walioidhinishwa.')
-      : (enableShopModule
-          ? 'Watch this quick step-by-step tutorial to learn how to purchase solar hardware, request certified installation, and track deliveries.'
-          : 'Watch this quick step-by-step tutorial to learn how to book certified solar engineers, request repairs, and track maintenance.'));
+      ? 'Jinsi ya Kutumia YMA ENERGY'
+      : 'How to Use YMA ENERGY');
 
   const checkAuth = () => {
     if (!user) {
       useToastStore.getState().showToast({
-        title: 'Ingia kwenye Akaunti (Login Required) 🔒',
-        message: 'Tafadhali ingia au jisajili kwanza ili uweze kuendelea.',
+        title: language === 'sw' ? 'Ingia kwenye Akaunti' : 'Login Required',
+        message:
+          language === 'sw'
+            ? 'Tafadhali ingia au jisajili kwanza ili uweze kuendelea.'
+            : 'Please sign in or register first to continue.',
         type: 'warning',
       });
       openAuthModal?.();
@@ -111,187 +109,294 @@ export const HomeView: React.FC<HomeViewProps> = ({
     setExpandedReviews((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    setHeroTilt({ rx: -y * 4, ry: x * 4.5 });
+  };
+
+  const handleHeroMouseLeave = () => {
+    setHeroTilt({ rx: 0, ry: 0 });
+  };
+
   const featuredProducts = products.slice(0, 4);
   const featuredServices = services.slice(0, 4);
   const pinnedReviews = reviews.filter((r) => r.isPinned);
   const displayReviews = pinnedReviews.length > 0 ? pinnedReviews : reviews;
 
+  // Exactly 4 Quick Actions per Design System: Shop, Services, Emergency, Warranty
+  const quickActions = [
+    {
+      id: 'shop',
+      label: language === 'sw' ? 'Shop' : 'Shop',
+      sublabel: language === 'sw' ? 'Vifaa vya Sola' : 'Solar Gear',
+      icon: ShoppingBag,
+      accentBg: 'bg-[#D29F22]/15 dark:bg-[#E5C065]/15',
+      accentText: 'text-[#D29F22] dark:text-[#E5C065]',
+      action: () => setActiveTab(enableShopModule ? 'shop' : 'services'),
+    },
+    {
+      id: 'services',
+      label: language === 'sw' ? 'Services' : 'Services',
+      sublabel: language === 'sw' ? 'Ufungaji & Ukaguzi' : 'Installation',
+      icon: Wrench,
+      accentBg: 'bg-[#1B598C]/15 dark:bg-[#4A96D6]/18',
+      accentText: 'text-[#1B598C] dark:text-[#6EB2EA]',
+      action: () => setActiveTab('services'),
+    },
+    {
+      id: 'emergency',
+      label: language === 'sw' ? 'Emergency' : 'Emergency',
+      sublabel: language === 'sw' ? 'Matengenezo 24/7' : '24/7 Repairs',
+      icon: ShieldAlert,
+      accentBg: 'bg-[#F05A3E]/15',
+      accentText: 'text-[#F05A3E]',
+      action: () => setActiveTab('repairs'),
+    },
+    {
+      id: 'warranty',
+      label: language === 'sw' ? 'Warranty' : 'Warranty',
+      sublabel: language === 'sw' ? 'Dhamana & Dai' : 'Claims',
+      icon: ShieldCheck,
+      accentBg: 'bg-[#2E7D32]/15 dark:bg-[#4CAF50]/18',
+      accentText: 'text-[#2E7D32] dark:text-[#4CAF50]',
+      action: () => setActiveTab('account'),
+    },
+  ];
+
   return (
-    <div className="space-y-4 sm:space-y-5 pb-8">
-      {/* Hello / Hero Banner Section with Integrated YouTube Tutorial Video */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950 text-white p-4 sm:p-5 lg:p-6 border border-slate-800 shadow-xl space-y-4">
-        <div className="absolute top-0 right-0 -mt-10 -mr-10 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="space-y-5 pb-6">
+      {/* 1. CINEMATIC 3D HERO CARD (32px radius, #0D1520 → #172538 → #282012, gold border, radials, 3D tilt, sheen sweep) */}
+      <section
+        className="yma-hero-wrapper"
+        onMouseMove={handleHeroMouseMove}
+        onMouseLeave={handleHeroMouseLeave}
+        style={{
+          transform: `perspective(1100px) rotateX(${heroTilt.rx}deg) rotateY(${heroTilt.ry}deg)`,
+        }}
+      >
+        <div className="yma-hero-inner text-white p-5 sm:p-7 lg:p-8">
+          {/* Sheen Sweep (ONLY on Hero Card) */}
+          <div className="yma-hero-sheen" aria-hidden="true" />
 
-        {/* Hello Banner Header Content */}
-        <div className="relative z-10 max-w-3xl space-y-2">
-          <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-extrabold border border-amber-500/30">
-            <Sun className="w-3 h-3 text-amber-400 animate-spin" />
-            <span>{t('brandName')}</span>
-          </div>
-
-          <h1 className="text-base sm:text-2xl lg:text-3xl font-black tracking-tight leading-snug">
-            {t('heroTitle')}
-          </h1>
-
-          <p className="text-[11px] sm:text-xs text-slate-300 leading-relaxed max-w-2xl">
-            {t('heroSubtitle')}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            {enableShopModule ? (
-              <>
-                <button
-                  onClick={() => setActiveTab('shop')}
-                  className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold text-[11px] sm:text-xs shadow-md flex items-center gap-1.5 transition-all hover:scale-[1.01] active:scale-95"
-                >
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  <span>{t('heroCtaShop')}</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('services')}
-                  className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-[11px] sm:text-xs border border-white/20 backdrop-blur-md flex items-center gap-1.5 transition-all hover:scale-[1.01] active:scale-95"
-                >
-                  <Wrench className="w-3.5 h-3.5 text-sky-400" />
-                  <span>{t('quickActionServices')}</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={() => setActiveTab('services')}
-                  className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold text-xs sm:text-sm shadow-md flex items-center gap-2 transition-all hover:scale-[1.01] active:scale-95"
-                >
-                  <Wrench className="w-4 h-4" />
-                  <span>{language === 'sw' ? 'Omba Huduma ya Ufundi' : 'Request Solar Service'}</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('repairs')}
-                  className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs sm:text-sm border border-white/20 backdrop-blur-md flex items-center gap-2 transition-all hover:scale-[1.01] active:scale-95"
-                >
-                  <ShieldAlert className="w-4 h-4 text-rose-400" />
-                  <span>{language === 'sw' ? 'Matengenezo & Ripoti' : 'Repairs & Diagnostics'}</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Integrated YouTube Tutorial Video inside Hello Section - ONLY visible if admin configured a valid link */}
-        {embedUrl && (() => {
-          const videoRatio = detectVideoAspectRatio(rawVideoUrl, settings.tutorialVideoAspectRatio);
-          return (
-            <div className="relative z-10 pt-3 border-t border-white/10 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[10px] font-extrabold border border-rose-500/30">
-                    <Youtube className="w-3 h-3 text-rose-400" />
-                    <span>{language === 'sw' ? 'Mwongozo wa App' : 'Video Tutorial'}</span>
-                  </span>
-                  <h2 className="text-xs sm:text-sm font-bold text-white tracking-tight truncate max-w-md">
-                    {videoTitle}
-                  </h2>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {rawVideoUrl && (
-                    <a
-                      href={rawVideoUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:text-rose-300 font-bold"
-                    >
-                      <span>YouTube</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-                  {isStaffOrAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('account')}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 hover:bg-amber-500 text-white font-bold text-[10px] border border-white/15 transition-colors"
-                      title="Badilisha video na umbile lake kwenye Admin Dashboard"
-                    >
-                      <Settings className="w-2.5 h-2.5 text-amber-300" />
-                      <span>Admin</span>
-                    </button>
-                  )}
-                </div>
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="max-w-2xl space-y-3">
+              <div className="yma-pill inline-flex items-center gap-1.5 px-3 py-1 bg-[#F6C445]/15 text-[#FFF4D2] border border-[#F6C445]/40">
+                <Sun className="w-3 h-3 text-[#F6C445]" />
+                <span>{t('brandName')}</span>
               </div>
 
-              {/* Dynamic Responsive Video Frame matching source ratio (Vertical 9:16, Square 1:1, or Landscape 16:9) */}
-              <div className="flex justify-center w-full py-1">
-                <div
-                  className={`relative overflow-hidden bg-black transition-all duration-300 ${
-                    videoRatio === '9:16'
-                      ? 'aspect-[9/16] w-full max-w-[260px] sm:max-w-[290px] rounded-2xl border-2 border-white/20 shadow-2xl ring-2 ring-rose-500/20'
-                      : videoRatio === '1:1'
-                      ? 'aspect-square w-full max-w-[300px] sm:max-w-[350px] rounded-2xl border-2 border-white/20 shadow-xl'
-                      : 'aspect-video w-full max-w-xl rounded-xl border border-white/15 shadow-md'
-                  }`}
-                >
-                  <iframe
-                    src={embedUrl}
-                    title={videoTitle}
-                    className="w-full h-full border-0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                  />
-                </div>
+              <h1 className="font-heading text-xl sm:text-3xl lg:text-[34px] font-black tracking-[-0.7px] leading-[1.12] text-white">
+                {t('heroTitle')}
+              </h1>
+
+              <p className="text-xs sm:text-sm text-[#D1D1D1] leading-relaxed max-w-xl">
+                {t('heroSubtitle')}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                {enableShopModule ? (
+                  <>
+                    <button
+                      onClick={() => setActiveTab('shop')}
+                      className="btn-yma-primary px-5 py-2.5 text-xs sm:text-sm flex items-center gap-2"
+                    >
+                      <ShoppingBag className="w-4 h-4" />
+                      <span>{t('heroCtaShop')}</span>
+                    </button>
+
+                    <button
+                      onClick={() => setActiveTab('services')}
+                      className="font-heading px-5 py-2.5 rounded-[12px] bg-white/10 hover:bg-white/18 text-white font-bold text-xs sm:text-sm border border-white/20 backdrop-blur-md flex items-center gap-2 transition-all active:scale-95"
+                    >
+                      <Wrench className="w-4 h-4 text-[#F6C445]" />
+                      <span>{t('quickActionServices')}</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => setActiveTab('services')}
+                      className="btn-yma-primary px-5 py-2.5 text-xs sm:text-sm flex items-center gap-2"
+                    >
+                      <Wrench className="w-4 h-4" />
+                      <span>{language === 'sw' ? 'Omba Huduma ya Ufundi' : 'Request Solar Service'}</span>
+                    </button>
+
+                    <button
+                      onClick={() => setActiveTab('repairs')}
+                      className="font-heading px-5 py-2.5 rounded-[12px] bg-[#F05A3E]/20 hover:bg-[#F05A3E]/30 text-white font-bold text-xs sm:text-sm border border-[#F05A3E]/45 backdrop-blur-md flex items-center gap-2 transition-all active:scale-95"
+                    >
+                      <ShieldAlert className="w-4 h-4 text-[#F05A3E]" />
+                      <span>{language === 'sw' ? 'Matengenezo ya Dharura' : 'Emergency Repairs'}</span>
+                    </button>
+                  </>
+                )}
               </div>
             </div>
-          );
-        })()}
+
+            {/* Subtle Brand Visual on Desktop Hero Right */}
+            <div className="hidden lg:flex items-center justify-center shrink-0 pr-2">
+              <div className="w-36 h-36 flex items-center justify-center opacity-95">
+                <img
+                  src="/logo.svg"
+                  alt="YMA ENERGY GROUP"
+                  className="w-full h-full object-contain drop-shadow-[0_12px_32px_rgba(246,196,69,0.32)]"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* Quick Action Grid */}
-      <section className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-        {(enableShopModule
-          ? [
-              { label: t('quickActionShop'), icon: ShoppingBag, color: 'text-amber-500', action: () => setActiveTab('shop') },
-              { label: t('quickActionServices'), icon: Wrench, color: 'text-sky-500', action: () => setActiveTab('services') },
-              { label: t('quickActionRepairs'), icon: ShieldAlert, color: 'text-rose-500', action: () => setActiveTab('repairs') },
-              { label: t('quickActionWarranty'), icon: ShieldCheck, color: 'text-purple-500', action: () => setActiveTab('account') },
-            ]
-          : [
-              { label: language === 'sw' ? 'Huduma za Sola' : 'Solar Services', icon: Wrench, color: 'text-sky-500', action: () => setActiveTab('services') },
-              { label: language === 'sw' ? 'Matengenezo & Ukarabati' : 'Repairs & Fixes', icon: ShieldAlert, color: 'text-rose-500', action: () => setActiveTab('repairs') },
-              { label: language === 'sw' ? 'Wasiliana Nasi' : 'Contact Support', icon: PhoneCall, color: 'text-emerald-500', action: () => setActiveTab('contact') },
-              { label: language === 'sw' ? 'Kuhusu Sisi' : 'About Company', icon: Sparkles, color: 'text-amber-500', action: () => setActiveTab('about') },
-            ]
-        ).map((item, idx) => {
+      {/* 2. EXACTLY 4 QUICK ACTIONS: Shop, Services, Emergency, Warranty */}
+      <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {quickActions.map((item) => {
           const Icon = item.icon;
           return (
             <button
-              key={idx}
+              key={item.id}
               onClick={item.action}
-              className="p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all shadow-sm flex items-center gap-2.5 text-left group"
+              className="yma-card p-3.5 hover:border-[var(--yma-primary)] transition-all shadow-xs hover:shadow-md flex items-center gap-3 text-left group active:scale-[0.98]"
             >
-              <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 group-hover:scale-105 transition-transform shrink-0">
-                <Icon className={`w-4 h-4 sm:w-4 sm:h-4 ${item.color}`} />
+              <div
+                className={`w-10 h-10 rounded-[12px] ${item.accentBg} ${item.accentText} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
+              >
+                <Icon className="w-5 h-5" />
               </div>
-              <span className="text-[11px] sm:text-xs font-bold text-slate-900 dark:text-slate-100 line-clamp-1">
-                {item.label}
-              </span>
+              <div className="min-w-0">
+                <span className="font-heading text-sm font-extrabold text-[var(--yma-text-primary)] block leading-tight truncate">
+                  {item.label}
+                </span>
+                <span className="text-[11px] text-[var(--yma-muted)] block truncate mt-0.5">
+                  {item.sublabel}
+                </span>
+              </div>
             </button>
           );
         })}
       </section>
 
-      {/* Featured Products OR Featured Services Grid depending on enableShopModule */}
-      {enableShopModule ? (
-        <section className="space-y-2 mb-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-[18px] font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                {t('featuredProducts')}
-              </h2>
+      {/* 3. COMPACT HORIZONTAL TUTORIAL VIDEO CARD (116x66px thumbnail + title + "Gusa kutazama video", expands on click) */}
+      {embedUrl && (
+        <section className="yma-card overflow-hidden shadow-xs transition-all">
+          <div className="p-3 sm:p-3.5 flex items-center gap-3.5">
+            <button
+              type="button"
+              onClick={() => setIsVideoExpanded((prev) => !prev)}
+              className="flex items-center gap-3.5 flex-1 min-w-0 text-left group"
+              aria-expanded={isVideoExpanded}
+            >
+              {/* Thumbnail 116x66px */}
+              <div className="relative w-[116px] h-[66px] rounded-[12px] overflow-hidden bg-[#0D1520] shrink-0 border border-[var(--yma-border-subtle)]">
+                {videoThumbUrl ? (
+                  <img
+                    src={videoThumbUrl}
+                    alt={videoTitle}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-[#0D1520] to-[#172538]" />
+                )}
+                <div className="absolute inset-0 bg-[#0D1520]/40 flex items-center justify-center group-hover:bg-[#0D1520]/25 transition-colors">
+                  <div className="w-8 h-8 rounded-full bg-[#F6C445] text-[#19171B] flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                    <Play className="w-4 h-4 fill-current ml-0.5" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex-1 min-w-0 space-y-0.5">
+                <span className="micro-label text-[var(--yma-primary)] block">
+                  {language === 'sw' ? 'Video ya Mwongozo' : 'Tutorial Video'}
+                </span>
+                <h2 className="font-heading text-sm font-extrabold text-[var(--yma-text-primary)] line-clamp-1">
+                  {videoTitle}
+                </h2>
+                <p className="text-[11px] font-medium text-[var(--yma-muted)] flex items-center gap-1">
+                  <span>
+                    {isVideoExpanded
+                      ? language === 'sw'
+                        ? 'Gusa kufunga video'
+                        : 'Tap to collapse video'
+                      : language === 'sw'
+                      ? 'Gusa kutazama video'
+                      : 'Tap to watch video'}
+                  </span>
+                  {isVideoExpanded ? (
+                    <ChevronUp className="w-3.5 h-3.5 text-[var(--yma-primary)]" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--yma-primary)]" />
+                  )}
+                </p>
+              </div>
+            </button>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {rawVideoUrl && (
+                <a
+                  href={rawVideoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2 rounded-[12px] bg-[var(--yma-input)] text-[var(--yma-text-secondary)] hover:text-[var(--yma-primary)] border border-[var(--yma-border-subtle)] transition-colors"
+                  title={language === 'sw' ? 'Fungua YouTube' : 'Open on YouTube'}
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+              {isStaffOrAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('account')}
+                  className="p-2 rounded-[12px] bg-[var(--yma-input)] text-[var(--yma-text-secondary)] hover:text-[var(--yma-primary)] border border-[var(--yma-border-subtle)] transition-colors"
+                  title={language === 'sw' ? 'Mipangilio ya Video' : 'Video Settings'}
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
+          </div>
+
+          {isVideoExpanded && (
+            <div className="px-3.5 pb-4 pt-2 border-t border-[var(--yma-border-subtle)] flex justify-center animate-fade-in">
+              <div
+                className={`relative overflow-hidden bg-black border border-[var(--yma-border-subtle)] shadow-lg ${
+                  videoRatio === '9:16'
+                    ? 'aspect-[9/16] w-full max-w-[280px] rounded-[16px]'
+                    : videoRatio === '1:1'
+                    ? 'aspect-square w-full max-w-[360px] rounded-[16px]'
+                    : 'aspect-video w-full max-w-2xl rounded-[16px]'
+                }`}
+              >
+                <iframe
+                  src={embedUrl}
+                  title={videoTitle}
+                  className="w-full h-full border-0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 4. FEATURED PRODUCTS OR SERVICES (Content Cards: 16px radius, 1px subtle border) */}
+      {enableShopModule ? (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-heading text-lg sm:text-xl font-extrabold tracking-[-0.4px] text-[var(--yma-text-primary)]">
+              {t('featuredProducts')}
+            </h2>
 
             <button
               onClick={() => setActiveTab('shop')}
-              className="text-[12px] font-bold text-amber-600 dark:text-amber-400 flex items-center gap-0.5 hover:underline"
+              className="font-heading text-xs font-bold text-[var(--yma-primary)] flex items-center gap-1 hover:underline"
             >
               <span>{t('navShop')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -300,33 +405,36 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           <div className="grid grid-cols-2 min-[640px]:grid-cols-3 lg:grid-cols-4 gap-3">
             {isProductsLoading ? (
-              <div className="col-span-full py-12 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="yma-card col-span-full py-12 text-center">
                 <ConcentricSpinner
                   size="md"
                   text={language === 'sw' ? 'Inapakia bidhaa zilizo bora...' : 'Loading featured products...'}
                 />
               </div>
             ) : featuredProducts.length === 0 ? (
-              <div className="col-span-full py-8 text-center text-xs text-slate-500 bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+              <div className="yma-card col-span-full py-8 text-center text-xs text-[var(--yma-muted)] border-dashed">
                 {t('noProductsAvailable', 'No products available at this time.')}
               </div>
             ) : (
               featuredProducts.map((prod) => {
                 const inWishlist = isInWishlist(prod.id);
+                const stockInfo = getStockStatus(prod.stock, prod.lowStockThreshold);
+                const stockLabel = language === 'sw' ? stockInfo.labelSw : stockInfo.labelEn;
                 return (
                   <div
                     key={prod.id}
-                    className="group relative rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between h-auto p-2 space-y-[6px]"
+                    className="yma-card group relative overflow-hidden shadow-xs hover:shadow-md hover:border-[var(--yma-border-strong)] transition-all duration-200 flex flex-col justify-between p-2.5 gap-2.5"
                   >
-                    <div>
-                      <div className="h-[115px] relative overflow-hidden bg-slate-100 dark:bg-slate-800/80 rounded-lg">
+                    <div className="space-y-2">
+                      <div className="h-[130px] relative overflow-hidden bg-[var(--yma-input)] rounded-[12px]">
                         <img
                           src={prod.imageUrl}
                           alt={prod.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           loading="lazy"
+                          onClick={() => openProductModal(prod)}
                         />
-                        <span className="absolute top-1 left-1 px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-900/80 text-amber-400 backdrop-blur-md max-w-[75%] truncate">
+                        <span className="yma-pill absolute top-2 left-2 px-2 py-0.5 bg-[#0D1520]/85 text-[#F6C445] backdrop-blur-md max-w-[72%] truncate text-[9px]">
                           {prod.category}
                         </span>
                         <button
@@ -334,62 +442,58 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             e.stopPropagation();
                             handleToggleWishlist(prod.id);
                           }}
-                          className="absolute top-1 right-1 w-[28px] h-[28px] flex items-center justify-center rounded-full bg-white/85 dark:bg-slate-900/85 backdrop-blur-md text-slate-600 dark:text-slate-300 hover:text-rose-500 transition-colors shadow-sm"
-                          title="Save to favorites"
+                          className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-full bg-[var(--yma-surface)]/90 backdrop-blur-md text-[var(--yma-text-secondary)] hover:text-[#F05A3E] transition-colors shadow-sm"
+                          title={language === 'sw' ? 'Hifadhi kwenye vipendwa' : 'Save to favorites'}
                         >
                           <Heart
-                            className={`w-4 h-4 ${
-                              inWishlist ? 'fill-rose-500 text-rose-500' : ''
+                            className={`w-3.5 h-3.5 ${
+                              inWishlist ? 'fill-[#F05A3E] text-[#F05A3E]' : ''
                             }`}
                           />
                         </button>
                       </div>
 
-                      <div className="pt-1.5 space-y-[6px]">
+                      <div className="space-y-1.5 px-0.5">
                         <div className="flex items-center justify-between gap-1">
-                          <div className="flex items-center gap-1 text-amber-500 text-[12px] font-bold">
-                            <Star className="w-3.5 h-3.5 fill-amber-500" />
-                            <span>{prod.rating.toFixed(1)}</span>
+                          <div className="flex items-center gap-1 text-[#D29F22] dark:text-[#F6C445] text-[11px] font-bold stat-number">
+                            <Star className="w-3 h-3 fill-current" />
+                            <span>{(prod.rating || 5).toFixed(1)}</span>
                           </div>
 
-                          {(() => {
-                            const stockInfo = getStockStatus(prod.stock, prod.lowStockThreshold);
-                            const label = language === 'sw' ? stockInfo.labelSw : stockInfo.labelEn;
-                            return (
-                              <span
-                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0 border ${stockInfo.badgeBg} ${stockInfo.badgeText} ${stockInfo.badgeBorder}`}
-                              >
-                                {label}
-                              </span>
-                            );
-                          })()}
+                          <span
+                            className={`yma-pill text-[9px] px-2 py-0.5 shrink-0 border ${stockInfo.badgeBg} ${stockInfo.badgeText} ${stockInfo.badgeBorder}`}
+                          >
+                            {stockLabel}
+                          </span>
                         </div>
 
                         <h3
                           onClick={() => openProductModal(prod)}
-                          className="text-[13px] font-bold text-slate-900 dark:text-slate-100 line-clamp-2 cursor-pointer hover:text-amber-600 dark:hover:text-amber-400 transition-colors leading-tight"
+                          className="font-heading text-[13px] font-bold text-[var(--yma-text-primary)] line-clamp-2 cursor-pointer hover:text-[var(--yma-primary)] transition-colors leading-snug"
                         >
                           {prod.name}
                         </h3>
 
-                        <div>
-                          <span className="text-[14px] font-black text-[#F59E0B] font-mono tracking-tight block">
-                            TZS {prod.priceTzs.toLocaleString()}
-                          </span>
-                        </div>
+                        <span className="price-number text-[15px] font-extrabold text-[var(--yma-primary)] block">
+                          TZS {prod.priceTzs.toLocaleString()}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="pt-1">
-                      <button
-                        onClick={() => handleAddToCart(prod)}
-                        disabled={prod.stock <= 0}
-                        className="w-full h-[28px] rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-extrabold text-[11px] hover:bg-amber-500 dark:hover:bg-amber-500 dark:hover:text-white flex items-center justify-center gap-1 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <ShoppingCart className="w-4 h-4" />
-                        <span>{prod.stock <= 0 ? 'Stok Umeisha' : t('addToCart')}</span>
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => handleAddToCart(prod)}
+                      disabled={prod.stock <= 0}
+                      className="btn-yma-primary w-full h-9 text-[11px] flex items-center justify-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed"
+                    >
+                      <ShoppingCart className="w-3.5 h-3.5" />
+                      <span>
+                        {prod.stock <= 0
+                          ? language === 'sw'
+                            ? 'Stok Imeisha'
+                            : 'Out of Stock'
+                          : t('addToCart')}
+                      </span>
+                    </button>
                   </div>
                 );
               })
@@ -397,17 +501,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </section>
       ) : (
-        <section className="space-y-2 mb-5">
+        <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-[18px] font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                {language === 'sw' ? 'Huduma Zetu za Kiufundi & Ufungaji' : 'Engineering & Field Services'}
-              </h2>
-            </div>
+            <h2 className="font-heading text-lg sm:text-xl font-extrabold tracking-[-0.4px] text-[var(--yma-text-primary)]">
+              {language === 'sw' ? 'Huduma Zetu za Kiufundi' : 'Engineering & Field Services'}
+            </h2>
 
             <button
               onClick={() => setActiveTab('services')}
-              className="text-[12px] font-bold text-sky-600 dark:text-sky-400 flex items-center gap-0.5 hover:underline"
+              className="font-heading text-xs font-bold text-[var(--yma-primary)] flex items-center gap-1 hover:underline"
             >
               <span>{language === 'sw' ? 'Tazama Zote' : 'View All'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -416,53 +518,55 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {isServicesLoading ? (
-              <div className="col-span-full py-12 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="yma-card col-span-full py-12 text-center">
                 <ConcentricSpinner
                   size="md"
                   text={language === 'sw' ? 'Inapakia huduma za kiufundi...' : 'Loading solar services...'}
                 />
               </div>
             ) : featuredServices.length === 0 ? (
-              <div className="col-span-full py-8 text-center text-xs text-slate-500 bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+              <div className="yma-card col-span-full py-8 text-center text-xs text-[var(--yma-muted)] border-dashed">
                 {language === 'sw' ? 'Hakuna huduma kwa sasa.' : 'No services available at this time.'}
               </div>
             ) : (
               featuredServices.map((service) => (
                 <div
                   key={service.id}
-                  className="group rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                  className="yma-card p-4 shadow-xs hover:shadow-md hover:border-[var(--yma-border-strong)] transition-all flex flex-col justify-between gap-3"
                 >
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="p-2 rounded-lg bg-sky-500/10 text-sky-500 dark:bg-sky-950/50">
+                      <div className="w-10 h-10 rounded-[12px] bg-[var(--yma-primary)]/15 text-[var(--yma-primary)] flex items-center justify-center">
                         <Wrench className="w-5 h-5" />
                       </div>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                      <span className="yma-pill px-2.5 py-0.5 bg-[var(--yma-input)] text-[var(--yma-text-secondary)] border border-[var(--yma-border-subtle)]">
                         {service.category}
                       </span>
                     </div>
 
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 line-clamp-1">
+                      <h3 className="font-heading text-sm font-extrabold text-[var(--yma-text-primary)] line-clamp-1">
                         {language === 'sw' ? service.nameSw : service.name}
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed">
+                      <p className="text-xs text-[var(--yma-text-secondary)] line-clamp-2 mt-1 leading-relaxed">
                         {language === 'sw' ? service.descriptionSw : service.description}
                       </p>
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 mt-3 flex items-center justify-between">
+                  <div className="pt-3 border-t border-[var(--yma-border-subtle)] flex items-center justify-between gap-2">
                     <div>
-                      <span className="text-[10px] text-slate-400 block">{language === 'sw' ? 'Gharama ya Kuanzia' : 'Estimated Cost'}</span>
-                      <span className="text-sm font-black text-amber-500 font-mono">
+                      <span className="micro-label text-[var(--yma-muted)] block text-[9px]">
+                        {language === 'sw' ? 'Kuanzia' : 'From'}
+                      </span>
+                      <span className="price-number text-sm font-extrabold text-[var(--yma-primary)]">
                         TZS {service.basePriceTzs.toLocaleString()}
                       </span>
                     </div>
 
                     <button
                       onClick={() => setActiveTab('services')}
-                      className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs flex items-center gap-1 transition-colors shadow-sm"
+                      className="btn-yma-primary px-3.5 py-2 text-xs flex items-center gap-1"
                     >
                       <span>{language === 'sw' ? 'Omba Fundi' : 'Book'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -475,65 +579,77 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </section>
       )}
 
-      {/* Customer Reviews - Shortened cards with Read More Expansion */}
-      <section className="p-3.5 sm:p-4 rounded-xl bg-slate-900 text-white space-y-2.5 shadow-md border border-slate-800 mb-5">
+      {/* 5. CUSTOMER REVIEWS (Live from Firestore — zero mock reviews) */}
+      <section className="yma-card p-4 sm:p-5 space-y-3 shadow-xs">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-            <h2 className="text-[18px] font-bold uppercase tracking-wider">{t('verifiedReviews')}</h2>
+          <div className="flex items-center gap-2">
+            <Star className="w-4 h-4 text-[var(--yma-primary)] fill-[var(--yma-primary)]" />
+            <h2 className="font-heading text-base sm:text-lg font-extrabold tracking-[-0.3px] text-[var(--yma-text-primary)]">
+              {t('verifiedReviews')}
+            </h2>
           </div>
-          <span className="text-[11px] text-amber-400 font-semibold">
-            5.0 ★★★★★
-          </span>
+          {displayReviews.length > 0 && (
+            <span className="yma-pill px-2.5 py-0.5 bg-[var(--yma-primary)]/15 text-[var(--yma-primary)] border border-[var(--yma-primary)]/30">
+              {displayReviews.length} {language === 'sw' ? 'Maoni' : 'Reviews'}
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {displayReviews.length === 0 ? (
-            <div className="col-span-full py-4 text-center text-xs text-slate-400 italic">
-              {t('noReviewsYet', 'No customer reviews yet.')}
+            <div className="col-span-full py-6 text-center text-xs text-[var(--yma-muted)] italic">
+              {t('noReviewsYet', 'Hakuna maoni ya wateja bado.')}
             </div>
           ) : (
             displayReviews.map((rev) => {
-            const isExpanded = !!expandedReviews[rev.id];
-            const isLong = rev.comment.length > 80;
-            const displayComment = !isExpanded && isLong ? `${rev.comment.slice(0, 80)}...` : rev.comment;
+              const isExpanded = !!expandedReviews[rev.id];
+              const isLong = rev.comment.length > 100;
+              const displayComment =
+                !isExpanded && isLong ? `${rev.comment.slice(0, 100)}...` : rev.comment;
 
-            return (
-              <div
-                key={rev.id}
-                className="p-2 rounded-xl bg-slate-800/80 border border-slate-700/80 space-y-1 max-h-[150px] overflow-y-auto"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] font-bold text-amber-400">
-                    {rev.customerName}
-                  </span>
-                  <div className="flex gap-0.5 text-amber-400">
-                    {[...Array(Math.max(0, Math.min(5, Math.floor(rev.rating || 5))))].map((_, i) => (
-                      <Star key={i} className="w-3 h-3 fill-amber-400" />
-                    ))}
+              return (
+                <div
+                  key={rev.id}
+                  className="p-3.5 rounded-[16px] bg-[var(--yma-input)] border border-[var(--yma-border-subtle)] space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-heading text-[13px] font-bold text-[var(--yma-text-primary)]">
+                      {rev.customerName}
+                    </span>
+                    <div className="flex gap-0.5 text-[var(--yma-primary)]">
+                      {[...Array(Math.max(0, Math.min(5, Math.floor(rev.rating || 5))))].map((_, i) => (
+                        <Star key={i} className="w-3 h-3 fill-current" />
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                <p className="text-[12px] text-slate-300 italic font-medium leading-tight">
-                  "{displayComment}"
-                  {isLong && (
-                    <button
-                      onClick={() => toggleReviewExpand(rev.id)}
-                      className="ml-1 text-[11px] text-amber-400 font-bold not-italic hover:underline focus:outline-none"
-                    >
-                      {isExpanded ? 'Less' : 'More'}
-                    </button>
-                  )}
-                </p>
-
-                {rev.adminReply && (
-                  <p className="text-[11px] text-slate-400 border-t border-slate-700/80 pt-1 font-sans">
-                    <strong className="text-amber-400">YMA:</strong> {rev.adminReply}
+                  <p className="text-xs text-[var(--yma-text-secondary)] leading-relaxed">
+                    "{displayComment}"
+                    {isLong && (
+                      <button
+                        onClick={() => toggleReviewExpand(rev.id)}
+                        className="ml-1.5 text-[11px] text-[var(--yma-primary)] font-bold hover:underline"
+                      >
+                        {isExpanded
+                          ? language === 'sw'
+                            ? 'Funga'
+                            : 'Less'
+                          : language === 'sw'
+                          ? 'Soma zaidi'
+                          : 'More'}
+                      </button>
+                    )}
                   </p>
-                )}
-              </div>
-            );
-          }))}
+
+                  {rev.adminReply && (
+                    <p className="text-[11px] text-[var(--yma-muted)] border-t border-[var(--yma-border-subtle)] pt-1.5">
+                      <strong className="text-[var(--yma-primary)]">YMA:</strong> {rev.adminReply}
+                    </p>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
       </section>
     </div>

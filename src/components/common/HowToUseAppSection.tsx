@@ -99,8 +99,8 @@ export const HowToUseAppSection: React.FC<HowToUseAppSectionProps> = ({ onNaviga
       color: 'text-amber-500 bg-amber-500/10 border-amber-500/20',
       titleSw: 'Chagua Vifaa vya Sola',
       titleEn: 'Browse & Select Gear',
-      descSw: 'Chagua panels, inverters, betri za lithium au tumia Solar Calculator kupata mahitaji yako.',
-      descEn: 'Pick panels, inverters, lithium storage, or use Solar Calculator to size your loads.',
+      descSw: 'Chagua panels, inverters, betri za lithium na vifaa halisi vya sola vyenye udhamini.',
+      descEn: 'Pick genuine panels, inverters, lithium batteries, and certified solar hardware.',
       actionTab: 'shop',
     },
     {

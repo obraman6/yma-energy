@@ -117,10 +117,19 @@ export const SOCIAL_PLATFORMS: SocialPlatformConfig[] = [
  */
 export const getActiveSocialPlatforms = (overrideConfig?: Record<string, string>): SocialPlatformConfig[] => {
   const source = overrideConfig !== undefined ? overrideConfig : SOCIAL_MEDIA_CONFIG;
-  return SOCIAL_PLATFORMS.map((platform) => ({
-    ...platform,
-    url: (source[platform.id] || '').trim(),
-  })).filter((platform) => {
+  return SOCIAL_PLATFORMS.map((platform) => {
+    let rawUrl = (source[platform.id] || '').trim();
+    if (platform.id === 'whatsapp' && rawUrl && !rawUrl.startsWith('http')) {
+      const digits = rawUrl.replace(/\D/g, '');
+      if (digits) rawUrl = `https://wa.me/${digits}`;
+    } else if (rawUrl && !/^https?:\/\//i.test(rawUrl)) {
+      rawUrl = `https://${rawUrl}`;
+    }
+    return {
+      ...platform,
+      url: rawUrl,
+    };
+  }).filter((platform) => {
     const u = platform.url;
     return (
       u.length > 0 &&

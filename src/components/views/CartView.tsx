@@ -22,6 +22,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
 import { usePaymentGatewayStore } from '../../store/usePaymentGatewayStore';
 import { PaymentMethod, Order } from '../../types';
+import { ConfirmModal } from '../modals/ConfirmModal';
 
 interface CartViewProps {
   setActiveTab: (tab: string) => void;
@@ -92,6 +93,7 @@ export const CartView: React.FC<CartViewProps> = ({
   const [inputCoupon, setInputCoupon] = useState('');
   const [couponFeedback, setCouponFeedback] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [cartConfirm, setCartConfirm] = useState<{ type: 'single' | 'all'; productId?: string; name?: string } | null>(null);
 
   const subtotal = items.reduce(
     (sum, item) => sum + item.product.priceTzs * item.quantity,
@@ -211,16 +213,19 @@ export const CartView: React.FC<CartViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Cart Items List */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Selected Solar Equipment ({items.length} Items)
+          <div className="yma-card p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--yma-border-subtle)]">
+              <span className="font-heading text-xs font-bold text-[var(--yma-text-secondary)]">
+                {language === 'sw'
+                  ? `Vifaa Vilivyochaguliwa (${items.length})`
+                  : `Selected Solar Equipment (${items.length} Items)`}
               </span>
               <button
-                onClick={clearCart}
-                className="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline"
+                type="button"
+                onClick={() => setCartConfirm({ type: 'all' })}
+                className="text-xs font-bold text-[var(--yma-error)] hover:underline"
               >
-                Clear Cart
+                {language === 'sw' ? 'Futa Kikapu Chote' : 'Clear Cart'}
               </button>
             </div>
 
@@ -266,8 +271,16 @@ export const CartView: React.FC<CartViewProps> = ({
                     </div>
 
                     <button
-                      onClick={() => removeFromCart(item.product.id)}
-                      className="p-2 text-slate-400 hover:text-rose-500 transition-colors"
+                      type="button"
+                      onClick={() =>
+                        setCartConfirm({
+                          type: 'single',
+                          productId: item.product.id,
+                          name: item.product.name,
+                        })
+                      }
+                      className="p-2 text-[var(--yma-muted)] hover:text-[var(--yma-error)] transition-colors"
+                      aria-label={language === 'sw' ? 'Ondoa bidhaa' : 'Remove item'}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -537,30 +550,65 @@ export const CartView: React.FC<CartViewProps> = ({
             <button
               onClick={handleCheckout}
               disabled={isSubmitting}
-              className={`w-full py-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 transition-transform hover:scale-[1.02] ${
-                isSubmitting ? 'opacity-70 cursor-not-allowed hover:scale-100' : ''
+              className={`btn-yma-primary w-full py-3.5 text-xs sm:text-sm flex items-center justify-center gap-2 ${
+                isSubmitting ? 'opacity-70 cursor-not-allowed' : ''
               }`}
             >
               {isSubmitting ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Inatuma Oda...</span>
+                  <div className="w-4 h-4 border-2 border-[#19171B] border-t-transparent rounded-full animate-spin" />
+                  <span>{language === 'sw' ? 'Inatuma Oda...' : 'Placing Order...'}</span>
                 </>
               ) : (
                 <>
                   <Zap className="w-4 h-4" />
-                  <span>{t('payAndPlaceOrder')} (TZS {totalPayable.toLocaleString()})</span>
+                  <span className="stat-number">
+                    {t('payAndPlaceOrder')} (TZS {totalPayable.toLocaleString()})
+                  </span>
                 </>
               )}
             </button>
 
-            <div className="flex items-center justify-center gap-2 text-[10px] text-slate-400 font-semibold text-center">
-              <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+            <div className="flex items-center justify-center gap-2 text-[10px] text-[var(--yma-muted)] font-semibold text-center">
+              <ShieldCheck className="w-4 h-4 text-[var(--yma-success)] shrink-0" />
               <span>TRA Approved EFD Electronic Fiscal Tax Invoice Included</span>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Confirm Cart Item Remove / Clear Cart */}
+      <ConfirmModal
+        isOpen={!!cartConfirm}
+        onClose={() => setCartConfirm(null)}
+        onConfirm={() => {
+          if (cartConfirm?.type === 'all') {
+            clearCart();
+          } else if (cartConfirm?.productId) {
+            removeFromCart(cartConfirm.productId);
+          }
+          setCartConfirm(null);
+        }}
+        title={
+          cartConfirm?.type === 'all'
+            ? language === 'sw'
+              ? 'Futa Kikapu Chote?'
+              : 'Clear Entire Cart?'
+            : language === 'sw'
+            ? 'Ondoa Bidhaa Kwenye Kikapu?'
+            : 'Remove Cart Item?'
+        }
+        message={
+          cartConfirm?.type === 'all'
+            ? language === 'sw'
+              ? 'Je, una uhakika unataka kuondoa bidhaa zote kwenye kikapu chako?'
+              : 'Are you sure you want to remove all items from your cart?'
+            : language === 'sw'
+            ? `Je, una uhakika unataka kuondoa "${cartConfirm?.name || ''}" kwenye kikapu?`
+            : `Are you sure you want to remove "${cartConfirm?.name || ''}" from your cart?`
+        }
+        type="delete"
+      />
     </div>
   );
 };
