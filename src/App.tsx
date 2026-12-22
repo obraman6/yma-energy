@@ -5,6 +5,7 @@ import { Header } from './components/layout/Header';
 import { BottomNav } from './components/layout/BottomNav';
 import { Footer } from './components/layout/Footer';
 import { ConcentricSpinner } from './components/common/ConcentricSpinner';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 // Views
 import { HomeView } from './components/views/HomeView';
@@ -265,26 +266,31 @@ function MainAppContent() {
                   onOpenAuth={() => setIsAuthOpen(true)}
                 />
               ) : (
-                <AdminDashboardView
-                  onBackToCustomerView={() => setActiveTab('home')}
-                  onOpenReportModal={() => setIsReportExportOpen(true)}
-                  onOpenAddProductModal={() => {
-                    setProductToEdit(null);
-                    setIsAdminProductModalOpen(true);
-                  }}
-                  onOpenEditProductModal={(prod) => {
-                    setProductToEdit(prod);
-                    setIsAdminProductModalOpen(true);
-                  }}
-                  onOpenAddServiceModal={() => {
-                    setServiceToEdit(null);
-                    setIsAdminServiceModalOpen(true);
-                  }}
-                  onOpenEditServiceModal={(srv) => {
-                    setServiceToEdit(srv);
-                    setIsAdminServiceModalOpen(true);
-                  }}
-                />
+                <ErrorBoundary
+                  fallbackTitle={language === 'sw' ? 'Hitilafu Kwenye Admin Portal' : 'Admin Portal Error'}
+                  onResetToHome={() => setActiveTab('home')}
+                >
+                  <AdminDashboardView
+                    onBackToCustomerView={() => setActiveTab('home')}
+                    onOpenReportModal={() => setIsReportExportOpen(true)}
+                    onOpenAddProductModal={() => {
+                      setProductToEdit(null);
+                      setIsAdminProductModalOpen(true);
+                    }}
+                    onOpenEditProductModal={(prod) => {
+                      setProductToEdit(prod);
+                      setIsAdminProductModalOpen(true);
+                    }}
+                    onOpenAddServiceModal={() => {
+                      setServiceToEdit(null);
+                      setIsAdminServiceModalOpen(true);
+                    }}
+                    onOpenEditServiceModal={(srv) => {
+                      setServiceToEdit(srv);
+                      setIsAdminServiceModalOpen(true);
+                    }}
+                  />
+                </ErrorBoundary>
               ))}
           </main>
 
@@ -410,7 +416,9 @@ export default function App() {
   return (
     <ThemeProvider>
       <LanguageProvider>
-        <MainAppContent />
+        <ErrorBoundary fallbackTitle="Kuna Hitilafu ya Mfumo">
+          <MainAppContent />
+        </ErrorBoundary>
       </LanguageProvider>
     </ThemeProvider>
   );

@@ -259,7 +259,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ openProductModal, openAuthMo
                     <div className="flex items-center justify-between gap-1">
                       <div className="flex items-center gap-1 text-amber-500 text-[12px] font-bold">
                         <Star className="w-3.5 h-3.5 fill-amber-500" />
-                        <span>{prod.rating.toFixed(1)}</span>
+                        <span>{(Number(prod?.rating) || 5).toFixed(1)}</span>
                       </div>
 
                       {(() => {
@@ -291,7 +291,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ openProductModal, openAuthMo
                     {/* Price */}
                     <div>
                       <span className="price-number text-[14px] font-extrabold text-[var(--yma-primary)] block">
-                        TZS {prod.priceTzs.toLocaleString()}
+                        TZS {(Number(prod?.priceTzs) || 0).toLocaleString()}
                       </span>
                     </div>
                   </div>

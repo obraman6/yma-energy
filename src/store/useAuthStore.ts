@@ -56,7 +56,18 @@ export const useAuthStore = create<AuthState>()(
             if (snapshot.empty) {
               set({ users: [] });
             } else {
-              const remoteUsersRaw: User[] = snapshot.docs.map((d) => d.data() as User);
+              const remoteUsersRaw: User[] = snapshot.docs
+                .map((d) => {
+                  const data = (d.data() || {}) as any;
+                  return {
+                    ...data,
+                    id: String(data.id || data.uid || d.id),
+                    name: String(data.name || data.fullName || data.email || 'YMA User'),
+                    email: String(data.email || ''),
+                    role: data.role || 'CUSTOMER',
+                  } as User;
+                })
+                .filter((u: any) => !u._testTag);
               // Deduplicate users by email or ID
               const userMap = new Map<string, User>();
               remoteUsersRaw.forEach((u) => {
@@ -83,8 +94,9 @@ export const useAuthStore = create<AuthState>()(
               // Sync current logged in user details if updated remotely
               const currentUser = get().user;
               if (currentUser) {
+                const currentEmail = (currentUser.email || '').trim().toLowerCase();
                 const updatedSelf = remoteUsers.find(
-                  (u) => u.id === currentUser.id || u.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase()
+                  (u) => u.id === currentUser.id || (currentEmail && (u.email || '').trim().toLowerCase() === currentEmail)
                 );
                 if (updatedSelf) {
                   set({ user: updatedSelf });

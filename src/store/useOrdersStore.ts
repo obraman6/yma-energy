@@ -30,12 +30,25 @@ interface OrdersState {
 
 const ORDERS_CACHE_KEY = 'yma_cached_orders_v1';
 
+const normalizeOrder = (raw: any, docId?: string): Order => ({
+  ...raw,
+  id: String(raw?.id || docId || `ord-${Date.now()}`),
+  orderNumber: String(raw?.orderNumber || docId || 'ORD'),
+  invoiceNumber: String(raw?.invoiceNumber || 'INV'),
+  totalAmountTzs: Number(raw?.totalAmountTzs ?? raw?.total ?? 0) || 0,
+  subtotalTzs: Number(raw?.subtotalTzs ?? 0) || 0,
+  discountTzs: Number(raw?.discountTzs ?? 0) || 0,
+  items: Array.isArray(raw?.items) ? raw.items : [],
+});
+
 const loadCachedOrders = (): Order[] => {
   try {
     const raw = localStorage.getItem(ORDERS_CACHE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.filter((o) => o && !o._testTag).map((o) => normalizeOrder(o));
+      }
     }
   } catch (e) {
     console.error('Error reading cached orders:', e);
@@ -58,7 +71,10 @@ export const useOrdersStore = create<OrdersState>((set, get) => ({
     onSnapshot(
       ordersRef,
       (snapshot) => {
-        const remoteOrders: Order[] = snapshot.docs.map((d) => d.data() as Order);
+        const remoteOrders: Order[] = snapshot.docs
+          .map((d) => ({ data: d.data(), docId: d.id }))
+          .filter(({ data }) => data && !data._testTag)
+          .map(({ data, docId }) => normalizeOrder(data, docId));
         try {
           localStorage.setItem(ORDERS_CACHE_KEY, JSON.stringify(remoteOrders));
         } catch (e) {}

@@ -265,7 +265,7 @@ export const Header: React.FC<HeaderProps> = ({
                           {prod.name}
                         </p>
                         <p className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">
-                          TZS {prod.priceTzs.toLocaleString()}
+                          TZS {(Number(prod?.priceTzs) || 0).toLocaleString()}
                         </p>
                       </div>
                     </div>
@@ -295,7 +295,7 @@ export const Header: React.FC<HeaderProps> = ({
                           {language === 'sw' ? srv.nameSw : srv.name}
                         </p>
                         <p className="text-[10px] text-sky-600 dark:text-sky-400 font-bold">
-                          TZS {srv.basePriceTzs.toLocaleString()} • {srv.category}
+                          TZS {(Number(srv?.basePriceTzs) || 0).toLocaleString()} • {srv.category}
                         </p>
                       </div>
                     </div>
@@ -726,7 +726,7 @@ export const Header: React.FC<HeaderProps> = ({
                           {prod.name}
                         </p>
                         <p className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">
-                          TZS {prod.priceTzs.toLocaleString()}
+                          TZS {(Number(prod?.priceTzs) || 0).toLocaleString()}
                         </p>
                       </div>
                     </div>
@@ -756,7 +756,7 @@ export const Header: React.FC<HeaderProps> = ({
                           {language === 'sw' ? srv.nameSw : srv.name}
                         </p>
                         <p className="text-[10px] text-sky-600 dark:text-sky-400 font-bold">
-                          TZS {srv.basePriceTzs.toLocaleString()} • {srv.category}
+                          TZS {(Number(srv?.basePriceTzs) || 0).toLocaleString()} • {srv.category}
                         </p>
                       </div>
                     </div>

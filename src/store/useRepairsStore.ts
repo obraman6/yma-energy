@@ -59,7 +59,9 @@ export const useRepairsStore = create<RepairsState>((set, get) => ({
     onSnapshot(
       repairsRef,
       (snapshot) => {
-        const remoteRepairs: RepairRequest[] = snapshot.docs.map((d) => d.data() as RepairRequest);
+        const remoteRepairs: RepairRequest[] = snapshot.docs
+          .map((d) => ({ ...(d.data() as any), id: (d.data() as any)?.id || d.id }))
+          .filter((r) => r && !r._testTag) as RepairRequest[];
         try {
           localStorage.setItem(REPAIRS_CACHE_KEY, JSON.stringify(remoteRepairs));
         } catch (e) {}

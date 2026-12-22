@@ -461,10 +461,20 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   };
 
   // Metrics
-  const totalRevenue = orders.reduce((sum, o) => sum + o.totalAmountTzs, 0);
+  const totalRevenue = orders.reduce((sum, o) => sum + (Number(o?.totalAmountTzs) || 0), 0);
   const totalOrders = orders.length;
   const totalRepairs = repairRequests.length;
   const activeWarranties = claims.length;
+
+  const formatLogDate = (val: any, fallback: string) => {
+    if (!val) return fallback;
+    try {
+      const date = typeof val?.toDate === 'function' ? val.toDate() : new Date(val);
+      return Number.isNaN(date.getTime()) ? fallback : date.toLocaleString();
+    } catch {
+      return fallback;
+    }
+  };
 
   return (
     <div className="space-y-6 pb-20">
@@ -748,14 +758,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       {prod.name}
                     </h3>
                     <p className="text-[10px] text-amber-600 dark:text-amber-400 font-mono font-bold">
-                      TZS {prod.priceTzs.toLocaleString()}
+                      TZS {(Number(prod?.priceTzs) || 0).toLocaleString()}
                     </p>
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono font-bold">
-                        Stock: {prod.stock} Units
+                        Stock: {Number(prod?.stock) || 0} Units
                       </span>
                       {(() => {
-                        const stockInfo = getStockStatus(prod.stock, prod.lowStockThreshold);
+                        const stockInfo = getStockStatus(Number(prod?.stock) || 0, prod?.lowStockThreshold);
                         return (
                           <span
                             className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${stockInfo.badgeBg} ${stockInfo.badgeText} ${stockInfo.badgeBorder}`}
@@ -964,7 +974,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         {srv.category}
                       </span>
                       <span className="text-xs font-mono font-bold text-amber-600">
-                        TZS {srv.basePriceTzs.toLocaleString()}
+                        TZS {(Number(srv?.basePriceTzs) || 0).toLocaleString()}
                       </span>
                     </div>
 
@@ -1940,7 +1950,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           {u.status || 'active'}
                         </strong>
                       </span>
-                      <span className="font-mono">ID: {u.id.substring(0, 8)}...</span>
+                      <span className="font-mono">ID: {String(u?.id || '').substring(0, 8)}...</span>
                     </div>
                   </div>
                 </div>
@@ -2530,7 +2540,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
                       <div className="flex items-center gap-3">
                         <span className="text-[10px] font-mono text-slate-400">
-                          {log.createdAt ? new Date(log.createdAt).toLocaleString() : 'Leo'}
+                          {formatLogDate(log.createdAt, 'Leo')}
                         </span>
                         <button
                           onClick={() => {
@@ -2773,7 +2783,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
                         <div className="flex items-center gap-3">
                           <span className="text-[10px] font-mono text-slate-400">
-                            {log.createdAt ? new Date(log.createdAt).toLocaleString() : 'Hivi Punde'}
+                            {formatLogDate(log.createdAt, 'Hivi Punde')}
                           </span>
                           <button
                             onClick={() => {

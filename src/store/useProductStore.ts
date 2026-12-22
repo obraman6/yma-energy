@@ -42,12 +42,30 @@ interface ProductState {
 const PRODUCTS_CACHE_KEY = 'yma_cached_products_v1';
 const REVIEWS_CACHE_KEY = 'yma_cached_reviews_v1';
 
+const normalizeProduct = (raw: any, docId?: string): Product => ({
+  ...raw,
+  id: String(raw?.id || docId || `p-${Date.now()}`),
+  name: String(raw?.name || raw?.title || 'Solar Product'),
+  category: (raw?.category || 'Solar Panels') as ProductCategory,
+  priceTzs: Number(raw?.priceTzs ?? raw?.price ?? 0) || 0,
+  stock: Number(raw?.stock ?? 0) || 0,
+  lowStockThreshold: Number(raw?.lowStockThreshold ?? 5) || 5,
+  rating: Number(raw?.rating ?? 5) || 5,
+  imageUrl: String(raw?.imageUrl || raw?.image || ''),
+  specifications: String(raw?.specifications || ''),
+  description: String(raw?.description || ''),
+});
+
 const loadCachedProducts = (): Product[] => {
   try {
     const raw = localStorage.getItem(PRODUCTS_CACHE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed
+          .filter((item) => item && !item._testTag)
+          .map((item) => normalizeProduct(item));
+      }
     }
   } catch (e) {
     console.error('Error reading cached products:', e);
@@ -90,7 +108,10 @@ export const useProductStore = create<ProductState>((set, get) => ({
       productsRef,
       (snapshot) => {
         if (snapshot.docs.length > 0) {
-          const remoteProducts: Product[] = snapshot.docs.map((d) => d.data() as Product);
+          const remoteProducts: Product[] = snapshot.docs
+            .map((d) => ({ data: d.data(), docId: d.id }))
+            .filter(({ data }) => data && !data._testTag)
+            .map(({ data, docId }) => normalizeProduct(data, docId));
           try {
             localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(remoteProducts));
           } catch (e) {}
@@ -110,7 +131,9 @@ export const useProductStore = create<ProductState>((set, get) => ({
     onSnapshot(
       reviewsRef,
       (snapshot) => {
-        const remoteReviews: CustomerReview[] = snapshot.docs.map((d) => d.data() as CustomerReview);
+        const remoteReviews: CustomerReview[] = snapshot.docs
+          .map((d) => ({ ...(d.data() as any), id: (d.data() as any)?.id || d.id }))
+          .filter((r) => r && !r._testTag) as CustomerReview[];
         try {
           localStorage.setItem(REVIEWS_CACHE_KEY, JSON.stringify(remoteReviews));
         } catch (e) {}

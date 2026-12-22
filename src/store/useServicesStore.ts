@@ -38,12 +38,30 @@ const recentServiceSubmissions = new Map<string, { timestamp: number; req: Servi
 const SERVICES_CACHE_KEY = 'yma_cached_services_v1';
 const REQUESTS_CACHE_KEY = 'yma_cached_requests_v1';
 
+const normalizeService = (raw: any, docId?: string): SolarService => ({
+  ...raw,
+  id: String(raw?.id || docId || `s-${Date.now()}`),
+  name: String(raw?.name || raw?.title || 'Solar Service'),
+  nameSw: String(raw?.nameSw || raw?.name || raw?.title || 'Huduma ya Sola'),
+  category: String(raw?.category || 'Installation'),
+  basePriceTzs: Number(raw?.basePriceTzs ?? raw?.priceTzs ?? raw?.price ?? 0) || 0,
+  durationHours: String(raw?.durationHours || '2 - 4 Hours'),
+  description: String(raw?.description || ''),
+  descriptionSw: String(raw?.descriptionSw || raw?.description || ''),
+  imageUrl: String(raw?.imageUrl || ''),
+  features: Array.isArray(raw?.features) ? raw.features : [],
+});
+
 const loadCachedServices = (): SolarService[] => {
   try {
     const raw = localStorage.getItem(SERVICES_CACHE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed
+          .filter((item) => item && !item._testTag)
+          .map((item) => normalizeService(item));
+      }
     }
   } catch (e) {
     console.error('Error reading cached services:', e);
@@ -56,7 +74,7 @@ const loadCachedRequests = (): ServiceRequest[] => {
     const raw = localStorage.getItem(REQUESTS_CACHE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) return parsed.filter((item) => item && !item._testTag);
     }
   } catch (e) {
     console.error('Error reading cached service requests:', e);
@@ -83,7 +101,10 @@ export const useServicesStore = create<ServicesState>((set, get) => ({
       servicesRef,
       (snapshot) => {
         if (snapshot.docs.length > 0) {
-          const remoteServices: SolarService[] = snapshot.docs.map((d) => d.data() as SolarService);
+          const remoteServices: SolarService[] = snapshot.docs
+            .map((d) => ({ data: d.data(), docId: d.id }))
+            .filter(({ data }) => data && !data._testTag)
+            .map(({ data, docId }) => normalizeService(data, docId));
           try {
             localStorage.setItem(SERVICES_CACHE_KEY, JSON.stringify(remoteServices));
           } catch (e) {}
@@ -103,7 +124,9 @@ export const useServicesStore = create<ServicesState>((set, get) => ({
     onSnapshot(
       serviceRequestsRef,
       (snapshot) => {
-        const remoteReqs: ServiceRequest[] = snapshot.docs.map((d) => d.data() as ServiceRequest);
+        const remoteReqs: ServiceRequest[] = snapshot.docs
+          .map((d) => ({ ...(d.data() as any), id: (d.data() as any)?.id || d.id }))
+          .filter((r) => r && !r._testTag) as ServiceRequest[];
         try {
           localStorage.setItem(REQUESTS_CACHE_KEY, JSON.stringify(remoteReqs));
         } catch (e) {}

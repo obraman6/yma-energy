@@ -101,7 +101,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ onSelectService, ope
               <div className="flex items-center justify-between gap-2 pt-1">
                 <div>
                   <span className="price-number text-[14px] font-extrabold text-[var(--yma-primary)] block">
-                    TZS {service.basePriceTzs.toLocaleString()}
+                    TZS {(Number(service?.basePriceTzs) || 0).toLocaleString()}
                   </span>
                 </div>
 
