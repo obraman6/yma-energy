@@ -15,9 +15,8 @@ import {
   Zap,
   AlertTriangle,
 } from 'lucide-react';
-import { db } from '../../lib/firebase';
+import { db, activeProjectId, activeDatabaseId } from '../../lib/firebase';
 import { collection, onSnapshot, doc, deleteDoc, setDoc } from 'firebase/firestore';
-import firebaseConfig from '../../../firebase-applet-config.json';
 import { useToastStore } from '../../store/useToastStore';
 import { useLanguage } from '../../context/LanguageContext';
 import { ConcentricSpinner } from '../common/ConcentricSpinner';
@@ -212,11 +211,11 @@ export const FirebaseDataInspector: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-2 text-[11px] bg-slate-950/60 p-2.5 rounded-xl border border-white/10 font-mono">
             <div className="text-slate-400">Project ID:</div>
-            <div className="font-bold text-amber-400">{firebaseConfig.projectId}</div>
+            <div className="font-bold text-amber-400">{activeProjectId}</div>
             <div className="text-slate-600">|</div>
             <div className="text-slate-400">Database:</div>
             <div className="font-bold text-amber-300 truncate max-w-[150px]">
-              {firebaseConfig.firestoreDatabaseId || '(default)'}
+              {activeDatabaseId}
             </div>
           </div>
         </div>
