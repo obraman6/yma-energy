@@ -18,11 +18,16 @@ export interface User {
 
 export type ProductCategory =
   | 'Solar Panels'
+  | 'Solar Inverters'
+  | 'Solar Batteries'
+  | 'Cables & Wiring'
+  | 'Electrical Accessories'
+  | 'Solar Accessories'
+  | 'Solar Water Heaters'
+  | 'Solar Pumps'
   | 'Hybrid Inverters'
   | 'Lithium Batteries'
   | 'Gel Batteries'
-  | 'Solar Water Heaters'
-  | 'Solar Pumps'
   | 'Accessories';
 
 export interface Product {

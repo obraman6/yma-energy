@@ -29,11 +29,16 @@ interface ShopViewProps {
 const categoriesList: (ProductCategory | 'All')[] = [
   'All',
   'Solar Panels',
+  'Solar Inverters',
+  'Solar Batteries',
+  'Cables & Wiring',
+  'Electrical Accessories',
+  'Solar Accessories',
+  'Solar Water Heaters',
+  'Solar Pumps',
   'Hybrid Inverters',
   'Lithium Batteries',
   'Gel Batteries',
-  'Solar Water Heaters',
-  'Solar Pumps',
   'Accessories',
 ];
 
@@ -83,6 +88,16 @@ export const ShopView: React.FC<ShopViewProps> = ({ openProductModal, openAuthMo
         return t('catAll');
       case 'Solar Panels':
         return t('catSolarPanels');
+      case 'Solar Inverters':
+        return t('catSolarInverters');
+      case 'Solar Batteries':
+        return t('catSolarBatteries');
+      case 'Cables & Wiring':
+        return t('catCables');
+      case 'Electrical Accessories':
+        return t('catElectricalAccessories');
+      case 'Solar Accessories':
+        return t('catSolarAccessories');
       case 'Hybrid Inverters':
         return t('catHybridInverters');
       case 'Lithium Batteries':

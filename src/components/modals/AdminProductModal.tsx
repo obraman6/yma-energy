@@ -165,6 +165,70 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
             />
           </div>
 
+          {/* Product Category Selector & Fast Chips */}
+          <div className="space-y-1.5 p-3 rounded-2xl border border-amber-500/30 bg-amber-50/40 dark:bg-amber-950/20">
+            <div className="flex items-center justify-between">
+              <label className="font-extrabold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
+                <span>📁 Kundi la Bidhaa (Category) *</span>
+              </label>
+              <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                {category}
+              </span>
+            </div>
+
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as ProductCategory)}
+              className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold focus:ring-2 focus:ring-amber-500"
+              required
+            >
+              <option value="Solar Panels">☀️ Solar Panels (Paneli za Sola)</option>
+              <option value="Solar Inverters">⚡ Solar Inverters (Inverter / Enveta za Sola)</option>
+              <option value="Solar Batteries">🔋 Solar Batteries (Betri za Sola - Lithium / Gel)</option>
+              <option value="Cables & Wiring">🔌 Cables & Wiring (Kebo & Waya za Sola/Umeme)</option>
+              <option value="Electrical Accessories">💡 Electrical Accessories (Vifaa vya Umeme - MCB, SPD, Breakers)</option>
+              <option value="Solar Accessories">🛠️ Solar Accessories (Vifaa vya Sola - MC4, Rails, Clamps)</option>
+              <option value="Solar Water Heaters">🚿 Solar Water Heaters (Hita za Sola za Maji)</option>
+              <option value="Solar Pumps">💧 Solar Pumps (Pampu za Sola za Maji)</option>
+              <option value="Hybrid Inverters">🔄 Hybrid Inverters (Invata Mseto)</option>
+              <option value="Lithium Batteries">🔋 Lithium Batteries (Betri za Lithium)</option>
+              <option value="Gel Batteries">🔋 Gel Batteries (Betri za Jeli)</option>
+              <option value="Accessories">📦 General Accessories (Vifaa Vingine)</option>
+            </select>
+
+            {/* Quick 1-tap Category Chips for Admin Ease */}
+            <div className="pt-1">
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                Gusa kundi hapa chini kubadili kwa haraka (Quick Pick):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'Solar Panels', label: '☀️ Solar Panels' },
+                  { id: 'Solar Inverters', label: '⚡ Inverters (Enveta)' },
+                  { id: 'Solar Batteries', label: '🔋 Batteries (Betri)' },
+                  { id: 'Cables & Wiring', label: '🔌 Cables & Wires' },
+                  { id: 'Electrical Accessories', label: '💡 Electrical Acc.' },
+                  { id: 'Solar Accessories', label: '🛠️ Solar Acc.' },
+                  { id: 'Solar Water Heaters', label: '🚿 Water Heaters' },
+                  { id: 'Solar Pumps', label: '💧 Solar Pumps' },
+                ].map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setCategory(chip.id as ProductCategory)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all ${
+                      category === chip.id
+                        ? 'bg-amber-500 text-white shadow-xs ring-1 ring-amber-600'
+                        : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-amber-500/50'
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
               Price TZS (Bei kwa Shilingi) *

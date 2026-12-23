@@ -217,6 +217,11 @@
 
   "catAll": "All Categories",
   "catSolarPanels": "Solar Panels",
+  "catSolarInverters": "Solar Inverters",
+  "catSolarBatteries": "Solar Batteries",
+  "catCables": "Cables & Wiring",
+  "catElectricalAccessories": "Electrical Accessories",
+  "catSolarAccessories": "Solar Accessories",
   "catHybridInverters": "Hybrid Inverters",
   "catLithiumBatteries": "Lithium Batteries",
   "catGelBatteries": "Gel Batteries",
